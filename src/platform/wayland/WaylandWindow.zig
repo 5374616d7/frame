@@ -26,6 +26,7 @@ pub const WaylandWindow = struct {
     xdg_popup: ?*xdg.Popup = null,
     layer_surface: ?*zwlr.LayerSurfaceV1 = null,
     decoration: ?*zxdg.ToplevelDecorationV1 = null,
+    viewport: ?*wp.Viewport = null,
     fractional_scale: ?*wp.FractionalScaleV1 = null,
     dialog: ?*xdg.DialogV1 = null,
     tearing_control: ?*wp.TearingControlV1 = null,
@@ -40,6 +41,7 @@ pub const WaylandWindow = struct {
     ime_cursor_area: ?types.Rect = null,
 
     csd: ?csd_mod.CsdFallback = null,
+    csd_desired: bool = false,
     csd_fallback_enabled: bool = true,
     decorations_mode: types.DecorationMode = .prefer_server,
 
@@ -72,6 +74,8 @@ pub const WaylandWindow = struct {
         .setShortcutsInhibited = vtSetShortcutsInhibited,
         .setWindowGeometry = vtSetWindowGeometry,
         .setImeCursorArea = vtSetImeCursorArea,
+        .setFullscreen = vtSetFullscreen,
+        .isFullscreen = vtIsFullscreen,
         .deinit = vtDeinit,
     };
 
@@ -111,6 +115,9 @@ pub const WaylandWindow = struct {
             .resizable = config.resizable,
         };
 
+        if (display.viewporter) |vp| {
+            self.viewport = vp.getViewport(lib, surface);
+        }
         if (display.fractional_scale_manager) |fsm| {
             if (fsm.getFractionalScale(lib, surface)) |fs| {
                 self.fractional_scale = fs;
@@ -151,7 +158,8 @@ pub const WaylandWindow = struct {
         }
 
         if (config.decorations == .force_client or (config.decorations == .prefer_server and display.decoration_manager == null)) {
-            self.ensureCsd(true);
+            self.csd_desired = true;
+            self.ensureCsd(!config.fullscreen);
         }
         if (self.csd) |*csd| {
             csd.setTitle(config.title);
@@ -175,6 +183,7 @@ pub const WaylandWindow = struct {
         }
         if (config.inhibit_idle) vtSetIdleInhibited(self, true);
         if (config.inhibit_shortcuts) vtSetShortcutsInhibited(self, true);
+        if (config.fullscreen) xdg_toplevel.setFullscreen(lib, null);
 
         if (config.activation_token) |token| {
             if (display.activation) |act| {
@@ -200,6 +209,7 @@ pub const WaylandWindow = struct {
         if (self.tearing_control) |tc| tc.destroy(lib);
         if (self.dialog) |dlg| dlg.destroy(lib);
         if (self.fractional_scale) |fs| fs.destroy(lib);
+        if (self.viewport) |vp| vp.destroy(lib);
         if (self.csd) |*csd| csd.deinit();
         if (self.decoration) |dec| dec.destroy(lib);
         if (self.xdg_popup) |xp| xp.destroy(lib);
@@ -570,6 +580,23 @@ pub const WaylandWindow = struct {
         }
     }
 
+    fn vtSetFullscreen(ptr: *anyopaque, fullscreen: bool) void {
+        const self: *WaylandWindow = @ptrCast(@alignCast(ptr));
+        const xt = self.xdg_toplevel orelse return;
+        const lib = &self.display.lib;
+        if (fullscreen) {
+            xt.setFullscreen(lib, null);
+        } else {
+            xt.unsetFullscreen(lib);
+        }
+        _ = lib.display_flush(@ptrCast(self.display.display));
+    }
+
+    fn vtIsFullscreen(ptr: *anyopaque) bool {
+        const self: *WaylandWindow = @ptrCast(@alignCast(ptr));
+        return self.window_state.fullscreen;
+    }
+
     fn vtDeinit(ptr: *anyopaque) void {
         const self: *WaylandWindow = @ptrCast(@alignCast(ptr));
         self.deinit();
@@ -589,6 +616,16 @@ pub const WaylandWindow = struct {
         const size_changed = self.pending_size.width != self.logical_size.width or
             self.pending_size.height != self.logical_size.height;
         self.logical_size = self.pending_size;
+
+        if (self.viewport) |vp| {
+            if (self.logical_size.width > 0 and self.logical_size.height > 0) {
+                vp.setDestination(lib, @intCast(self.logical_size.width), @intCast(self.logical_size.height));
+            }
+        }
+
+        if (self.csd_desired) {
+            self.ensureCsd(!self.window_state.fullscreen);
+        }
 
         if (self.custom_geometry) |r| {
             xdg_surface.setWindowGeometry(lib, r.x, r.y, @intCast(r.width), @intCast(r.height));
@@ -803,7 +840,8 @@ pub const WaylandWindow = struct {
     fn onDecorationConfigure(data: ?*anyopaque, _: *zxdg.ToplevelDecorationV1, mode: u32) callconv(.c) void {
         const self: *WaylandWindow = @ptrCast(@alignCast(data));
         const use_csd = (mode == zxdg.ToplevelDecorationV1.MODE_CLIENT_SIDE);
-        self.ensureCsd(use_csd);
+        self.csd_desired = use_csd;
+        self.ensureCsd(use_csd and !self.window_state.fullscreen);
     }
 
     const frame_cb_listener = wl.Callback.Listener{

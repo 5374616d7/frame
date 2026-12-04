@@ -78,6 +78,8 @@ pub const X11Window = struct {
         .setShortcutsInhibited = vtSetShortcutsInhibited,
         .setWindowGeometry = vtSetWindowGeometry,
         .setImeCursorArea = vtSetImeCursorArea,
+        .setFullscreen = vtSetFullscreen,
+        .isFullscreen = vtIsFullscreen,
         .deinit = vtDeinit,
     };
 
@@ -227,6 +229,9 @@ pub const X11Window = struct {
 
         if (config.modal and display.atom_net_wm_state_modal != 0) {
             _ = lib.change_property(conn, xcb.PROP_MODE_REPLACE, win_xid, display.atom_net_wm_state, xcb.ATOM_ATOM, 32, 1, &display.atom_net_wm_state_modal);
+        }
+        if (config.fullscreen and display.atom_net_wm_state_fullscreen != 0) {
+            _ = lib.change_property(conn, xcb.PROP_MODE_REPLACE, win_xid, display.atom_net_wm_state, xcb.ATOM_ATOM, 32, 1, &display.atom_net_wm_state_fullscreen);
         }
 
         _ = lib.map_window(conn, win_xid);
@@ -621,6 +626,27 @@ pub const X11Window = struct {
                 @as(?*anyopaque, null),
             );
         }
+    }
+
+    fn vtSetFullscreen(ptr: *anyopaque, fullscreen: bool) void {
+        const self: *X11Window = @ptrCast(@alignCast(ptr));
+        if (self.display.atom_net_wm_state == 0 or self.display.atom_net_wm_state_fullscreen == 0) return;
+        const action: u32 = if (fullscreen) 1 else 0; // _NET_WM_STATE_ADD / _NET_WM_STATE_REMOVE
+        var msg = xcb.client_message_event_t{
+            .response_type = xcb.CLIENT_MESSAGE,
+            .format = 32,
+            .sequence = 0,
+            .window = self.window,
+            .type = self.display.atom_net_wm_state,
+            .data = .{ .data32 = .{ action, self.display.atom_net_wm_state_fullscreen, 0, 1, 0 } },
+        };
+        _ = self.display.lib.send_event(self.display.connection, 0, self.display.root, 0x00180000, &msg);
+        _ = self.display.lib.flush(self.display.connection);
+    }
+
+    fn vtIsFullscreen(ptr: *anyopaque) bool {
+        const self: *X11Window = @ptrCast(@alignCast(ptr));
+        return self.window_state.fullscreen;
     }
 
     fn vtDeinit(ptr: *anyopaque) void {

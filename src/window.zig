@@ -25,6 +25,8 @@ pub const Window = struct {
         setShortcutsInhibited: *const fn (ptr: *anyopaque, inhibited: bool) void,
         setWindowGeometry: *const fn (ptr: *anyopaque, rect: ?types.Rect) void,
         setImeCursorArea: *const fn (ptr: *anyopaque, rect: types.Rect) void,
+        setFullscreen: *const fn (ptr: *anyopaque, fullscreen: bool) void,
+        isFullscreen: *const fn (ptr: *anyopaque) bool,
         deinit: *const fn (ptr: *anyopaque) void,
     };
 
@@ -124,6 +126,16 @@ pub const Window = struct {
     /// candidate/IME popups align with the active text input.
     pub fn setImeCursorArea(self: Window, rect: types.Rect) void {
         self.vtable.setImeCursorArea(self.ptr, rect);
+    }
+
+    /// Requests entering or leaving fullscreen mode.
+    pub fn setFullscreen(self: Window, fullscreen: bool) void {
+        self.vtable.setFullscreen(self.ptr, fullscreen);
+    }
+
+    /// Returns `true` if the window is currently fullscreen.
+    pub fn isFullscreen(self: Window) bool {
+        return self.vtable.isFullscreen(self.ptr);
     }
 
     /// Destroys the window and its backend resources.

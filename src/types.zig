@@ -193,6 +193,8 @@ pub const WindowConfig = struct {
     inhibit_idle: bool = false,
     /// Inhibit compositor global shortcuts (`zwp_keyboard_shortcuts_inhibit_manager_v1`).
     inhibit_shortcuts: bool = false,
+    /// Start the window in fullscreen mode.
+    fullscreen: bool = false,
 };
 
 /// Configuration passed to `Display.createPopup`.

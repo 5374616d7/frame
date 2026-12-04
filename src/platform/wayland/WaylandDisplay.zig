@@ -41,6 +41,7 @@ pub const WaylandDisplay = struct {
     keyboard: ?*wl.Keyboard = null,
     touch: ?*wl.Touch = null,
     decoration_manager: ?*zxdg.DecorationManagerV1 = null,
+    viewporter: ?*wp.Viewporter = null,
     fractional_scale_manager: ?*wp.FractionalScaleManagerV1 = null,
     relative_pointer_manager: ?*zwp.RelativePointerManagerV1 = null,
     relative_pointer: ?*zwp.RelativePointerV1 = null,
@@ -271,6 +272,7 @@ pub const WaylandDisplay = struct {
         if (self.relative_pointer) |rp| rp.destroy(&self.lib);
         if (self.relative_pointer_manager) |rpm| rpm.destroy(&self.lib);
         if (self.fractional_scale_manager) |fsm| fsm.destroy(&self.lib);
+        if (self.viewporter) |vp| vp.destroy(&self.lib);
         if (self.decoration_manager) |dm| dm.destroy(&self.lib);
         if (self.activation) |act| act.destroy(&self.lib);
         if (self.touch) |t| t.release(&self.lib);
@@ -541,6 +543,8 @@ pub const WaylandDisplay = struct {
             }
         } else if (std.mem.eql(u8, iface, "zxdg_decoration_manager_v1")) {
             self.decoration_manager = registry.bind(lib, name, zxdg.DecorationManagerV1, 1);
+        } else if (std.mem.eql(u8, iface, "wp_viewporter")) {
+            self.viewporter = registry.bind(lib, name, wp.Viewporter, 1);
         } else if (std.mem.eql(u8, iface, "wp_fractional_scale_manager_v1")) {
             self.fractional_scale_manager = registry.bind(lib, name, wp.FractionalScaleManagerV1, 1);
         } else if (std.mem.eql(u8, iface, "wp_cursor_shape_manager_v1")) {
