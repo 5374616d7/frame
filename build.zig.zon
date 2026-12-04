@@ -1,0 +1,19 @@
+.{
+    .name = .frame,
+    .version = "0.0.0",
+    .fingerprint = 0xb5f83ccd9357b045, // Changing this has security and trust implications.
+    .minimum_zig_version = "0.17.0",
+    // This field is optional.
+    // Each dependency must either provide a `url` and `hash`, or a `path`.
+    // `zig build --fetch` can be used to fetch all dependencies of a package, recursively.
+    // Once all dependencies are fetched, `zig build` no longer requires
+    // internet connectivity.
+    .dependencies = .{},
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "LICENSE",
+        "README.md",
+    },
+}
