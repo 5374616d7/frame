@@ -24,6 +24,7 @@ pub const Window = struct {
         setIdleInhibited: *const fn (ptr: *anyopaque, inhibited: bool) void,
         setShortcutsInhibited: *const fn (ptr: *anyopaque, inhibited: bool) void,
         setWindowGeometry: *const fn (ptr: *anyopaque, rect: ?types.Rect) void,
+        setImeCursorArea: *const fn (ptr: *anyopaque, rect: types.Rect) void,
         deinit: *const fn (ptr: *anyopaque) void,
     };
 
@@ -117,6 +118,12 @@ pub const Window = struct {
     /// Pass `null` to reset to the default window geometry.
     pub fn setWindowGeometry(self: Window, rect: ?types.Rect) void {
         self.vtable.setWindowGeometry(self.ptr, rect);
+    }
+
+    /// Sets the IME cursor/caret rectangle (in logical window coordinates) so
+    /// candidate/IME popups align with the active text input.
+    pub fn setImeCursorArea(self: Window, rect: types.Rect) void {
+        self.vtable.setImeCursorArea(self.ptr, rect);
     }
 
     /// Destroys the window and its backend resources.

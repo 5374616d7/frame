@@ -1024,6 +1024,11 @@ pub const WaylandDisplay = struct {
         const self: *WaylandDisplay = @ptrCast(@alignCast(data));
         self.ime_focus_window = self.findWindowBySurface(surface);
         ti.enable(&self.lib);
+        if (self.ime_focus_window) |win| {
+            if (win.ime_cursor_area) |r| {
+                ti.setCursorRectangle(&self.lib, r.x, r.y, @intCast(r.width), @intCast(r.height));
+            }
+        }
         ti.commit(&self.lib);
     }
 
@@ -1254,7 +1259,7 @@ pub const WaylandDisplay = struct {
     }
 
     const tablet_tool_listener = zwp.TabletToolV2.Listener{
-        .@"type" = onTabletType,
+        .type = onTabletType,
         .hardware_serial = onTabletHwSerial,
         .hardware_id_wacom = onTabletHwWacom,
         .capability = onTabletCap,

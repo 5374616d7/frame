@@ -5,6 +5,16 @@ const xcb = @import("abi.zig");
 pub const xcb_xim_t = opaque {};
 pub const xcb_xic_t = u32;
 
+pub const xcb_point_t = extern struct {
+    x: i16,
+    y: i16,
+};
+
+pub const xcb_xim_nested_list = extern struct {
+    data: ?[*]u8,
+    length: usize,
+};
+
 pub const xcb_im_preedit_draw_fr_t = extern struct {
     input_method_ID: u16,
     input_context_ID: u16,
@@ -53,6 +63,8 @@ pub const LibImdkit = struct {
     destroy_ic: *const fn (im: *xcb_xim_t, ic: xcb_xic_t, cb: ?*const anyopaque, user_data: ?*anyopaque) callconv(.c) bool,
     set_ic_focus: *const fn (im: *xcb_xim_t, ic: xcb_xic_t) callconv(.c) bool,
     unset_ic_focus: *const fn (im: *xcb_xim_t, ic: xcb_xic_t) callconv(.c) bool,
+    create_nested_list: *const fn (im: *xcb_xim_t, ...) callconv(.c) xcb_xim_nested_list,
+    set_ic_values: *const fn (im: *xcb_xim_t, ic: xcb_xic_t, cb: ?*const anyopaque, user_data: ?*anyopaque, ...) callconv(.c) bool,
 
     pub fn load() ?LibImdkit {
         var dyn = std.DynLib.open("libxcb-imdkit.so.1") catch

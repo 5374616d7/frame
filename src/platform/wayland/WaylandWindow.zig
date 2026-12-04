@@ -37,6 +37,7 @@ pub const WaylandWindow = struct {
     cursor_icon: types.CursorIcon = .default,
     cursor_visible: bool = true,
     custom_geometry: ?types.Rect = null,
+    ime_cursor_area: ?types.Rect = null,
 
     csd: ?csd_mod.CsdFallback = null,
     csd_fallback_enabled: bool = true,
@@ -70,6 +71,7 @@ pub const WaylandWindow = struct {
         .setIdleInhibited = vtSetIdleInhibited,
         .setShortcutsInhibited = vtSetShortcutsInhibited,
         .setWindowGeometry = vtSetWindowGeometry,
+        .setImeCursorArea = vtSetImeCursorArea,
         .deinit = vtDeinit,
     };
 
@@ -275,7 +277,7 @@ pub const WaylandWindow = struct {
             lib,
             surface,
             null,
-            @intFromEnum(config.layer),
+            @backingInt(config.layer),
             config.namespace.ptr,
         ) orelse return error.WaylandObjectCreationFailed;
         errdefer layer_surface.destroy(lib);
@@ -305,7 +307,7 @@ pub const WaylandWindow = struct {
         layer_surface.setAnchor(lib, anchor_bits);
         layer_surface.setExclusiveZone(lib, config.exclusive_zone);
         layer_surface.setMargin(lib, config.margin.top, config.margin.right, config.margin.bottom, config.margin.left);
-        layer_surface.setKeyboardInteractivity(lib, @intFromEnum(config.keyboard_interactivity));
+        layer_surface.setKeyboardInteractivity(lib, @backingInt(config.keyboard_interactivity));
 
         surface.commit(lib);
         _ = lib.display_roundtrip(@ptrCast(display.display));
@@ -554,6 +556,17 @@ pub const WaylandWindow = struct {
             xs.setWindowGeometry(lib, 0, 0, @intCast(self.logical_size.width), @intCast(self.logical_size.height));
         } else {
             xs.setWindowGeometry(lib, 0, 0, @intCast(self.logical_size.width), @intCast(self.logical_size.height));
+        }
+    }
+
+    fn vtSetImeCursorArea(ptr: *anyopaque, rect: types.Rect) void {
+        const self: *WaylandWindow = @ptrCast(@alignCast(ptr));
+        self.ime_cursor_area = rect;
+        if (self.display.ime_focus_window == self) {
+            if (self.display.text_input) |ti| {
+                ti.setCursorRectangle(&self.display.lib, rect.x, rect.y, @intCast(rect.width), @intCast(rect.height));
+                ti.commit(&self.display.lib);
+            }
         }
     }
 

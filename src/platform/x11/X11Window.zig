@@ -3,6 +3,7 @@ const types = @import("../../types.zig");
 const events = @import("../../events.zig");
 const Window = @import("../../window.zig").Window;
 const xcb = @import("abi.zig");
+const imdkit = @import("imdkit.zig");
 
 const X11Display = @import("X11Display.zig").X11Display;
 
@@ -76,6 +77,7 @@ pub const X11Window = struct {
         .setIdleInhibited = vtSetIdleInhibited,
         .setShortcutsInhibited = vtSetShortcutsInhibited,
         .setWindowGeometry = vtSetWindowGeometry,
+        .setImeCursorArea = vtSetImeCursorArea,
         .deinit = vtDeinit,
     };
 
@@ -591,6 +593,35 @@ pub const X11Window = struct {
     fn vtSetIdleInhibited(_: *anyopaque, _: bool) void {}
     fn vtSetShortcutsInhibited(_: *anyopaque, _: bool) void {}
     fn vtSetWindowGeometry(_: *anyopaque, _: ?types.Rect) void {}
+
+    fn vtSetImeCursorArea(ptr: *anyopaque, rect: types.Rect) void {
+        const self: *X11Window = @ptrCast(@alignCast(ptr));
+        if (!self.display.xim_open or self.xic == 0) return;
+        const ik = &(self.display.lib_imdkit orelse return);
+        const im = self.display.xim orelse return;
+        var pt = imdkit.xcb_point_t{
+            .x = @intCast(std.math.clamp(rect.x, std.math.minInt(i16), std.math.maxInt(i16))),
+            .y = @intCast(std.math.clamp(rect.y + @as(i32, @intCast(rect.height)), std.math.minInt(i16), std.math.maxInt(i16))),
+        };
+        const nested = ik.create_nested_list(
+            im,
+            "spotLocation\x00".ptr,
+            &pt,
+            @as(?*anyopaque, null),
+        );
+        if (nested.data) |d| {
+            defer self.display.lib.c_free(d);
+            _ = ik.set_ic_values(
+                im,
+                self.xic,
+                null,
+                null,
+                "preeditAttributes\x00".ptr,
+                &nested,
+                @as(?*anyopaque, null),
+            );
+        }
+    }
 
     fn vtDeinit(ptr: *anyopaque) void {
         const self: *X11Window = @ptrCast(@alignCast(ptr));
