@@ -51,8 +51,8 @@ pub const wl = struct {
             @"error": *const fn (data: ?*anyopaque, obj: *Display, object_id: ?*anyopaque, code: u32, message: [*:0]const u8) callconv(.c) void,
             delete_id: *const fn (data: ?*anyopaque, obj: *Display, id: u32) callconv(.c) void,
         };
-        const method_types_0 = [_]?*const abi.wl_interface{ &wl.Callback.interface };
-        const method_types_1 = [_]?*const abi.wl_interface{ &wl.Registry.interface };
+        const method_types_0 = [_]?*const abi.wl_interface{&wl.Callback.interface};
+        const method_types_1 = [_]?*const abi.wl_interface{&wl.Registry.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "sync", .signature = "n", .types = &method_types_0 },
             .{ .name = "get_registry", .signature = "n", .types = &method_types_1 },
@@ -73,11 +73,11 @@ pub const wl = struct {
             _ = lib.proxy_add_listener(@ptrCast(self), @ptrCast(listener), data);
         }
         pub fn sync(self: *Display, lib: *const LibWayland) ?*wl.Callback {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 0, &wl.Callback.interface, &args));
         }
         pub fn getRegistry(self: *Display, lib: *const LibWayland) ?*wl.Registry {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 1, &wl.Registry.interface, &args));
         }
     };
@@ -140,8 +140,8 @@ pub const wl = struct {
         }
     };
     pub const Compositor = opaque {
-        const method_types_0 = [_]?*const abi.wl_interface{ &wl.Surface.interface };
-        const method_types_1 = [_]?*const abi.wl_interface{ &wl.Region.interface };
+        const method_types_0 = [_]?*const abi.wl_interface{&wl.Surface.interface};
+        const method_types_1 = [_]?*const abi.wl_interface{&wl.Region.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "create_surface", .signature = "n", .types = &method_types_0 },
             .{ .name = "create_region", .signature = "n", .types = &method_types_1 },
@@ -156,11 +156,11 @@ pub const wl = struct {
             .events = null,
         };
         pub fn createSurface(self: *Compositor, lib: *const LibWayland) ?*wl.Surface {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 0, &wl.Surface.interface, &args));
         }
         pub fn createRegion(self: *Compositor, lib: *const LibWayland) ?*wl.Region {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 1, &wl.Region.interface, &args));
         }
         pub fn release(self: *Compositor, lib: *const LibWayland) void {
@@ -199,7 +199,7 @@ pub const wl = struct {
             marshalDestroy(lib, self, 1, &.{});
         }
         pub fn resize(self: *ShmPool, lib: *const LibWayland, size: i32) void {
-            var args = [_]wl_argument{ .{ .i = size } };
+            var args = [_]wl_argument{.{ .i = size }};
             marshalVoid(lib, self, 2, &args);
         }
     };
@@ -505,14 +505,14 @@ pub const wl = struct {
             _ = lib.proxy_add_listener(@ptrCast(self), @ptrCast(listener), data);
         }
         pub fn offer(self: *DataSource, lib: *const LibWayland, mime_type: [*:0]const u8) void {
-            var args = [_]wl_argument{ .{ .s = mime_type } };
+            var args = [_]wl_argument{.{ .s = mime_type }};
             marshalVoid(lib, self, 0, &args);
         }
         pub fn destroy(self: *DataSource, lib: *const LibWayland) void {
             marshalDestroy(lib, self, 1, &.{});
         }
         pub fn setActions(self: *DataSource, lib: *const LibWayland, dnd_actions: u32) void {
-            var args = [_]wl_argument{ .{ .u = dnd_actions } };
+            var args = [_]wl_argument{.{ .u = dnd_actions }};
             marshalVoid(lib, self, 2, &args);
         }
     };
@@ -534,9 +534,9 @@ pub const wl = struct {
             .{ .name = "set_selection", .signature = "?ou", .types = &method_types_1 },
             .{ .name = "release", .signature = "2", .types = null },
         };
-        const event_types_0 = [_]?*const abi.wl_interface{ &wl.DataOffer.interface };
+        const event_types_0 = [_]?*const abi.wl_interface{&wl.DataOffer.interface};
         const event_types_1 = [_]?*const abi.wl_interface{ null, &wl.Surface.interface, null, null, &wl.DataOffer.interface };
-        const event_types_5 = [_]?*const abi.wl_interface{ &wl.DataOffer.interface };
+        const event_types_5 = [_]?*const abi.wl_interface{&wl.DataOffer.interface};
         const event_msgs = [_]abi.wl_message{
             .{ .name = "data_offer", .signature = "n", .types = &event_types_0 },
             .{ .name = "enter", .signature = "uoff?o", .types = &event_types_1 },
@@ -580,7 +580,7 @@ pub const wl = struct {
         pub const DND_ACTION_COPY: u32 = 1;
         pub const DND_ACTION_MOVE: u32 = 2;
         pub const DND_ACTION_ASK: u32 = 4;
-        const method_types_0 = [_]?*const abi.wl_interface{ &wl.DataSource.interface };
+        const method_types_0 = [_]?*const abi.wl_interface{&wl.DataSource.interface};
         const method_types_1 = [_]?*const abi.wl_interface{ &wl.DataDevice.interface, &wl.Seat.interface };
         const method_msgs = [_]abi.wl_message{
             .{ .name = "create_data_source", .signature = "n", .types = &method_types_0 },
@@ -596,7 +596,7 @@ pub const wl = struct {
             .events = null,
         };
         pub fn createDataSource(self: *DataDeviceManager, lib: *const LibWayland) ?*wl.DataSource {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 0, &wl.DataSource.interface, &args));
         }
         pub fn getDataDevice(self: *DataDeviceManager, lib: *const LibWayland, seat: *wl.Seat) ?*wl.DataDevice {
@@ -661,7 +661,7 @@ pub const wl = struct {
         const method_types_4 = [_]?*const abi.wl_interface{ &wl.Surface.interface, null, null, null };
         const method_types_5 = [_]?*const abi.wl_interface{ null, null, &wl.Output.interface };
         const method_types_6 = [_]?*const abi.wl_interface{ &wl.Seat.interface, null, &wl.Surface.interface, null, null, null };
-        const method_types_7 = [_]?*const abi.wl_interface{ &wl.Output.interface };
+        const method_types_7 = [_]?*const abi.wl_interface{&wl.Output.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "pong", .signature = "u", .types = null },
             .{ .name = "move", .signature = "ou", .types = &method_types_1 },
@@ -691,7 +691,7 @@ pub const wl = struct {
             _ = lib.proxy_add_listener(@ptrCast(self), @ptrCast(listener), data);
         }
         pub fn pong(self: *ShellSurface, lib: *const LibWayland, serial: u32) void {
-            var args = [_]wl_argument{ .{ .u = serial } };
+            var args = [_]wl_argument{.{ .u = serial }};
             marshalVoid(lib, self, 0, &args);
         }
         pub fn move(self: *ShellSurface, lib: *const LibWayland, seat: *wl.Seat, serial: u32) void {
@@ -718,15 +718,15 @@ pub const wl = struct {
             marshalVoid(lib, self, 6, &args);
         }
         pub fn setMaximized(self: *ShellSurface, lib: *const LibWayland, output: ?*wl.Output) void {
-            var args = [_]wl_argument{ .{ .o = output } };
+            var args = [_]wl_argument{.{ .o = output }};
             marshalVoid(lib, self, 7, &args);
         }
         pub fn setTitle(self: *ShellSurface, lib: *const LibWayland, title: [*:0]const u8) void {
-            var args = [_]wl_argument{ .{ .s = title } };
+            var args = [_]wl_argument{.{ .s = title }};
             marshalVoid(lib, self, 8, &args);
         }
         pub fn setClass(self: *ShellSurface, lib: *const LibWayland, class_: [*:0]const u8) void {
-            var args = [_]wl_argument{ .{ .s = class_ } };
+            var args = [_]wl_argument{.{ .s = class_ }};
             marshalVoid(lib, self, 9, &args);
         }
         pub fn destroy(self: *ShellSurface, lib: *const LibWayland) void {
@@ -747,10 +747,10 @@ pub const wl = struct {
             preferred_buffer_transform: *const fn (data: ?*anyopaque, obj: *Surface, transform: u32) callconv(.c) void,
         };
         const method_types_1 = [_]?*const abi.wl_interface{ &wl.Buffer.interface, null, null };
-        const method_types_3 = [_]?*const abi.wl_interface{ &wl.Callback.interface };
-        const method_types_4 = [_]?*const abi.wl_interface{ &wl.Region.interface };
-        const method_types_5 = [_]?*const abi.wl_interface{ &wl.Region.interface };
-        const method_types_11 = [_]?*const abi.wl_interface{ &wl.Callback.interface };
+        const method_types_3 = [_]?*const abi.wl_interface{&wl.Callback.interface};
+        const method_types_4 = [_]?*const abi.wl_interface{&wl.Region.interface};
+        const method_types_5 = [_]?*const abi.wl_interface{&wl.Region.interface};
+        const method_types_11 = [_]?*const abi.wl_interface{&wl.Callback.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
             .{ .name = "attach", .signature = "?oii", .types = &method_types_1 },
@@ -765,8 +765,8 @@ pub const wl = struct {
             .{ .name = "offset", .signature = "5ii", .types = null },
             .{ .name = "get_release", .signature = "7n", .types = &method_types_11 },
         };
-        const event_types_0 = [_]?*const abi.wl_interface{ &wl.Output.interface };
-        const event_types_1 = [_]?*const abi.wl_interface{ &wl.Output.interface };
+        const event_types_0 = [_]?*const abi.wl_interface{&wl.Output.interface};
+        const event_types_1 = [_]?*const abi.wl_interface{&wl.Output.interface};
         const event_msgs = [_]abi.wl_message{
             .{ .name = "enter", .signature = "o", .types = &event_types_0 },
             .{ .name = "leave", .signature = "o", .types = &event_types_1 },
@@ -796,26 +796,26 @@ pub const wl = struct {
             marshalVoid(lib, self, 2, &args);
         }
         pub fn frame(self: *Surface, lib: *const LibWayland) ?*wl.Callback {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 3, &wl.Callback.interface, &args));
         }
         pub fn setOpaqueRegion(self: *Surface, lib: *const LibWayland, region: ?*wl.Region) void {
-            var args = [_]wl_argument{ .{ .o = region } };
+            var args = [_]wl_argument{.{ .o = region }};
             marshalVoid(lib, self, 4, &args);
         }
         pub fn setInputRegion(self: *Surface, lib: *const LibWayland, region: ?*wl.Region) void {
-            var args = [_]wl_argument{ .{ .o = region } };
+            var args = [_]wl_argument{.{ .o = region }};
             marshalVoid(lib, self, 5, &args);
         }
         pub fn commit(self: *Surface, lib: *const LibWayland) void {
             marshalVoid(lib, self, 6, &.{});
         }
         pub fn setBufferTransform(self: *Surface, lib: *const LibWayland, transform: i32) void {
-            var args = [_]wl_argument{ .{ .i = transform } };
+            var args = [_]wl_argument{.{ .i = transform }};
             marshalVoid(lib, self, 7, &args);
         }
         pub fn setBufferScale(self: *Surface, lib: *const LibWayland, scale: i32) void {
-            var args = [_]wl_argument{ .{ .i = scale } };
+            var args = [_]wl_argument{.{ .i = scale }};
             marshalVoid(lib, self, 8, &args);
         }
         pub fn damageBuffer(self: *Surface, lib: *const LibWayland, x: i32, y: i32, width: i32, height: i32) void {
@@ -827,7 +827,7 @@ pub const wl = struct {
             marshalVoid(lib, self, 10, &args);
         }
         pub fn getRelease(self: *Surface, lib: *const LibWayland) ?*wl.Callback {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 11, &wl.Callback.interface, &args));
         }
     };
@@ -840,9 +840,9 @@ pub const wl = struct {
             capabilities: *const fn (data: ?*anyopaque, obj: *Seat, capabilities: u32) callconv(.c) void,
             name: *const fn (data: ?*anyopaque, obj: *Seat, name: [*:0]const u8) callconv(.c) void,
         };
-        const method_types_0 = [_]?*const abi.wl_interface{ &wl.Pointer.interface };
-        const method_types_1 = [_]?*const abi.wl_interface{ &wl.Keyboard.interface };
-        const method_types_2 = [_]?*const abi.wl_interface{ &wl.Touch.interface };
+        const method_types_0 = [_]?*const abi.wl_interface{&wl.Pointer.interface};
+        const method_types_1 = [_]?*const abi.wl_interface{&wl.Keyboard.interface};
+        const method_types_2 = [_]?*const abi.wl_interface{&wl.Touch.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "get_pointer", .signature = "n", .types = &method_types_0 },
             .{ .name = "get_keyboard", .signature = "n", .types = &method_types_1 },
@@ -865,15 +865,15 @@ pub const wl = struct {
             _ = lib.proxy_add_listener(@ptrCast(self), @ptrCast(listener), data);
         }
         pub fn getPointer(self: *Seat, lib: *const LibWayland) ?*wl.Pointer {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 0, &wl.Pointer.interface, &args));
         }
         pub fn getKeyboard(self: *Seat, lib: *const LibWayland) ?*wl.Keyboard {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 1, &wl.Keyboard.interface, &args));
         }
         pub fn getTouch(self: *Seat, lib: *const LibWayland) ?*wl.Touch {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 2, &wl.Touch.interface, &args));
         }
         pub fn release(self: *Seat, lib: *const LibWayland) void {
@@ -1164,8 +1164,8 @@ pub const wl = struct {
     };
     pub const Subsurface = opaque {
         pub const ERROR_BAD_SURFACE: u32 = 0;
-        const method_types_2 = [_]?*const abi.wl_interface{ &wl.Surface.interface };
-        const method_types_3 = [_]?*const abi.wl_interface{ &wl.Surface.interface };
+        const method_types_2 = [_]?*const abi.wl_interface{&wl.Surface.interface};
+        const method_types_3 = [_]?*const abi.wl_interface{&wl.Surface.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
             .{ .name = "set_position", .signature = "ii", .types = null },
@@ -1190,11 +1190,11 @@ pub const wl = struct {
             marshalVoid(lib, self, 1, &args);
         }
         pub fn placeAbove(self: *Subsurface, lib: *const LibWayland, sibling: *wl.Surface) void {
-            var args = [_]wl_argument{ .{ .o = sibling } };
+            var args = [_]wl_argument{.{ .o = sibling }};
             marshalVoid(lib, self, 2, &args);
         }
         pub fn placeBelow(self: *Subsurface, lib: *const LibWayland, sibling: *wl.Surface) void {
-            var args = [_]wl_argument{ .{ .o = sibling } };
+            var args = [_]wl_argument{.{ .o = sibling }};
             marshalVoid(lib, self, 3, &args);
         }
         pub fn setSync(self: *Subsurface, lib: *const LibWayland) void {
@@ -1206,7 +1206,7 @@ pub const wl = struct {
     };
     pub const Fixes = opaque {
         pub const ERROR_INVALID_ACK_REMOVE: u32 = 0;
-        const method_types_1 = [_]?*const abi.wl_interface{ &wl.Registry.interface };
+        const method_types_1 = [_]?*const abi.wl_interface{&wl.Registry.interface};
         const method_types_2 = [_]?*const abi.wl_interface{ &wl.Registry.interface, null };
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
@@ -1225,7 +1225,7 @@ pub const wl = struct {
             marshalDestroy(lib, self, 0, &.{});
         }
         pub fn destroyRegistry(self: *Fixes, lib: *const LibWayland, registry: *wl.Registry) void {
-            var args = [_]wl_argument{ .{ .o = registry } };
+            var args = [_]wl_argument{.{ .o = registry }};
             marshalVoid(lib, self, 1, &args);
         }
         pub fn ackGlobalRemove(self: *Fixes, lib: *const LibWayland, registry: *wl.Registry, name: u32) void {
@@ -1247,7 +1247,7 @@ pub const xdg = struct {
         pub const Listener = extern struct {
             ping: *const fn (data: ?*anyopaque, obj: *WmBase, serial: u32) callconv(.c) void,
         };
-        const method_types_1 = [_]?*const abi.wl_interface{ &xdg.Positioner.interface };
+        const method_types_1 = [_]?*const abi.wl_interface{&xdg.Positioner.interface};
         const method_types_2 = [_]?*const abi.wl_interface{ &xdg.Surface.interface, &wl.Surface.interface };
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
@@ -1273,7 +1273,7 @@ pub const xdg = struct {
             marshalDestroy(lib, self, 0, &.{});
         }
         pub fn createPositioner(self: *WmBase, lib: *const LibWayland) ?*xdg.Positioner {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 1, &xdg.Positioner.interface, &args));
         }
         pub fn getXdgSurface(self: *WmBase, lib: *const LibWayland, surface: *wl.Surface) ?*xdg.Surface {
@@ -1281,7 +1281,7 @@ pub const xdg = struct {
             return @ptrCast(marshalConstructor(lib, self, 2, &xdg.Surface.interface, &args));
         }
         pub fn pong(self: *WmBase, lib: *const LibWayland, serial: u32) void {
-            var args = [_]wl_argument{ .{ .u = serial } };
+            var args = [_]wl_argument{.{ .u = serial }};
             marshalVoid(lib, self, 3, &args);
         }
     };
@@ -1344,15 +1344,15 @@ pub const xdg = struct {
             marshalVoid(lib, self, 2, &args);
         }
         pub fn setAnchor(self: *Positioner, lib: *const LibWayland, anchor: u32) void {
-            var args = [_]wl_argument{ .{ .u = anchor } };
+            var args = [_]wl_argument{.{ .u = anchor }};
             marshalVoid(lib, self, 3, &args);
         }
         pub fn setGravity(self: *Positioner, lib: *const LibWayland, gravity: u32) void {
-            var args = [_]wl_argument{ .{ .u = gravity } };
+            var args = [_]wl_argument{.{ .u = gravity }};
             marshalVoid(lib, self, 4, &args);
         }
         pub fn setConstraintAdjustment(self: *Positioner, lib: *const LibWayland, constraint_adjustment: u32) void {
-            var args = [_]wl_argument{ .{ .u = constraint_adjustment } };
+            var args = [_]wl_argument{.{ .u = constraint_adjustment }};
             marshalVoid(lib, self, 5, &args);
         }
         pub fn setOffset(self: *Positioner, lib: *const LibWayland, x: i32, y: i32) void {
@@ -1367,7 +1367,7 @@ pub const xdg = struct {
             marshalVoid(lib, self, 8, &args);
         }
         pub fn setParentConfigure(self: *Positioner, lib: *const LibWayland, serial: u32) void {
-            var args = [_]wl_argument{ .{ .u = serial } };
+            var args = [_]wl_argument{.{ .u = serial }};
             marshalVoid(lib, self, 9, &args);
         }
     };
@@ -1381,7 +1381,7 @@ pub const xdg = struct {
         pub const Listener = extern struct {
             configure: *const fn (data: ?*anyopaque, obj: *Surface, serial: u32) callconv(.c) void,
         };
-        const method_types_1 = [_]?*const abi.wl_interface{ &xdg.Toplevel.interface };
+        const method_types_1 = [_]?*const abi.wl_interface{&xdg.Toplevel.interface};
         const method_types_2 = [_]?*const abi.wl_interface{ &xdg.Popup.interface, &xdg.Surface.interface, &xdg.Positioner.interface };
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
@@ -1408,7 +1408,7 @@ pub const xdg = struct {
             marshalDestroy(lib, self, 0, &.{});
         }
         pub fn getToplevel(self: *Surface, lib: *const LibWayland) ?*xdg.Toplevel {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 1, &xdg.Toplevel.interface, &args));
         }
         pub fn getPopup(self: *Surface, lib: *const LibWayland, parent: ?*xdg.Surface, positioner: *xdg.Positioner) ?*xdg.Popup {
@@ -1420,7 +1420,7 @@ pub const xdg = struct {
             marshalVoid(lib, self, 3, &args);
         }
         pub fn ackConfigure(self: *Surface, lib: *const LibWayland, serial: u32) void {
-            var args = [_]wl_argument{ .{ .u = serial } };
+            var args = [_]wl_argument{.{ .u = serial }};
             marshalVoid(lib, self, 4, &args);
         }
     };
@@ -1460,11 +1460,11 @@ pub const xdg = struct {
             configure_bounds: *const fn (data: ?*anyopaque, obj: *Toplevel, width: i32, height: i32) callconv(.c) void,
             wm_capabilities: *const fn (data: ?*anyopaque, obj: *Toplevel, capabilities: *abi.wl_array) callconv(.c) void,
         };
-        const method_types_1 = [_]?*const abi.wl_interface{ &xdg.Toplevel.interface };
+        const method_types_1 = [_]?*const abi.wl_interface{&xdg.Toplevel.interface};
         const method_types_4 = [_]?*const abi.wl_interface{ &wl.Seat.interface, null, null, null };
         const method_types_5 = [_]?*const abi.wl_interface{ &wl.Seat.interface, null };
         const method_types_6 = [_]?*const abi.wl_interface{ &wl.Seat.interface, null, null };
-        const method_types_11 = [_]?*const abi.wl_interface{ &wl.Output.interface };
+        const method_types_11 = [_]?*const abi.wl_interface{&wl.Output.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
             .{ .name = "set_parent", .signature = "?o", .types = &method_types_1 },
@@ -1502,15 +1502,15 @@ pub const xdg = struct {
             marshalDestroy(lib, self, 0, &.{});
         }
         pub fn setParent(self: *Toplevel, lib: *const LibWayland, parent: ?*xdg.Toplevel) void {
-            var args = [_]wl_argument{ .{ .o = parent } };
+            var args = [_]wl_argument{.{ .o = parent }};
             marshalVoid(lib, self, 1, &args);
         }
         pub fn setTitle(self: *Toplevel, lib: *const LibWayland, title: [*:0]const u8) void {
-            var args = [_]wl_argument{ .{ .s = title } };
+            var args = [_]wl_argument{.{ .s = title }};
             marshalVoid(lib, self, 2, &args);
         }
         pub fn setAppId(self: *Toplevel, lib: *const LibWayland, app_id: [*:0]const u8) void {
-            var args = [_]wl_argument{ .{ .s = app_id } };
+            var args = [_]wl_argument{.{ .s = app_id }};
             marshalVoid(lib, self, 3, &args);
         }
         pub fn showWindowMenu(self: *Toplevel, lib: *const LibWayland, seat: *wl.Seat, serial: u32, x: i32, y: i32) void {
@@ -1540,7 +1540,7 @@ pub const xdg = struct {
             marshalVoid(lib, self, 10, &.{});
         }
         pub fn setFullscreen(self: *Toplevel, lib: *const LibWayland, output: ?*wl.Output) void {
-            var args = [_]wl_argument{ .{ .o = output } };
+            var args = [_]wl_argument{.{ .o = output }};
             marshalVoid(lib, self, 11, &args);
         }
         pub fn unsetFullscreen(self: *Toplevel, lib: *const LibWayland) void {
@@ -1593,7 +1593,7 @@ pub const xdg = struct {
         }
     };
     pub const ActivationV1 = opaque {
-        const method_types_1 = [_]?*const abi.wl_interface{ &xdg.ActivationTokenV1.interface };
+        const method_types_1 = [_]?*const abi.wl_interface{&xdg.ActivationTokenV1.interface};
         const method_types_2 = [_]?*const abi.wl_interface{ null, &wl.Surface.interface };
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
@@ -1612,7 +1612,7 @@ pub const xdg = struct {
             marshalDestroy(lib, self, 0, &.{});
         }
         pub fn getActivationToken(self: *ActivationV1, lib: *const LibWayland) ?*xdg.ActivationTokenV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 1, &xdg.ActivationTokenV1.interface, &args));
         }
         pub fn activate(self: *ActivationV1, lib: *const LibWayland, token: [*:0]const u8, surface: *wl.Surface) void {
@@ -1626,7 +1626,7 @@ pub const xdg = struct {
             done: *const fn (data: ?*anyopaque, obj: *ActivationTokenV1, token: [*:0]const u8) callconv(.c) void,
         };
         const method_types_0 = [_]?*const abi.wl_interface{ null, &wl.Seat.interface };
-        const method_types_2 = [_]?*const abi.wl_interface{ &wl.Surface.interface };
+        const method_types_2 = [_]?*const abi.wl_interface{&wl.Surface.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "set_serial", .signature = "uo", .types = &method_types_0 },
             .{ .name = "set_app_id", .signature = "s", .types = null },
@@ -1653,11 +1653,11 @@ pub const xdg = struct {
             marshalVoid(lib, self, 0, &args);
         }
         pub fn setAppId(self: *ActivationTokenV1, lib: *const LibWayland, app_id: [*:0]const u8) void {
-            var args = [_]wl_argument{ .{ .s = app_id } };
+            var args = [_]wl_argument{.{ .s = app_id }};
             marshalVoid(lib, self, 1, &args);
         }
         pub fn setSurface(self: *ActivationTokenV1, lib: *const LibWayland, surface: *wl.Surface) void {
-            var args = [_]wl_argument{ .{ .o = surface } };
+            var args = [_]wl_argument{.{ .o = surface }};
             marshalVoid(lib, self, 2, &args);
         }
         pub fn commit(self: *ActivationTokenV1, lib: *const LibWayland) void {
@@ -1943,7 +1943,7 @@ pub const wp = struct {
             .events = null,
         };
         pub fn setPresentationHint(self: *TearingControlV1, lib: *const LibWayland, hint: u32) void {
-            var args = [_]wl_argument{ .{ .u = hint } };
+            var args = [_]wl_argument{.{ .u = hint }};
             marshalVoid(lib, self, 0, &args);
         }
         pub fn destroy(self: *TearingControlV1, lib: *const LibWayland) void {
@@ -2002,11 +2002,11 @@ pub const wp = struct {
         const method_types_1 = [_]?*const abi.wl_interface{ &wp.ColorManagementOutputV1.interface, &wl.Output.interface };
         const method_types_2 = [_]?*const abi.wl_interface{ &wp.ColorManagementSurfaceV1.interface, &wl.Surface.interface };
         const method_types_3 = [_]?*const abi.wl_interface{ &wp.ColorManagementSurfaceFeedbackV1.interface, &wl.Surface.interface };
-        const method_types_4 = [_]?*const abi.wl_interface{ &wp.ImageDescriptionCreatorIccV1.interface };
-        const method_types_5 = [_]?*const abi.wl_interface{ &wp.ImageDescriptionCreatorParamsV1.interface };
-        const method_types_6 = [_]?*const abi.wl_interface{ &wp.ImageDescriptionV1.interface };
+        const method_types_4 = [_]?*const abi.wl_interface{&wp.ImageDescriptionCreatorIccV1.interface};
+        const method_types_5 = [_]?*const abi.wl_interface{&wp.ImageDescriptionCreatorParamsV1.interface};
+        const method_types_6 = [_]?*const abi.wl_interface{&wp.ImageDescriptionV1.interface};
         const method_types_7 = [_]?*const abi.wl_interface{ &wp.ImageDescriptionV1.interface, &wp.ImageDescriptionReferenceV1.interface };
-        const method_types_8 = [_]?*const abi.wl_interface{ &wp.ImageDescriptionV1.interface };
+        const method_types_8 = [_]?*const abi.wl_interface{&wp.ImageDescriptionV1.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
             .{ .name = "get_output", .signature = "no", .types = &method_types_1 },
@@ -2052,15 +2052,15 @@ pub const wp = struct {
             return @ptrCast(marshalConstructor(lib, self, 3, &wp.ColorManagementSurfaceFeedbackV1.interface, &args));
         }
         pub fn createIccCreator(self: *ColorManagerV1, lib: *const LibWayland) ?*wp.ImageDescriptionCreatorIccV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 4, &wp.ImageDescriptionCreatorIccV1.interface, &args));
         }
         pub fn createParametricCreator(self: *ColorManagerV1, lib: *const LibWayland) ?*wp.ImageDescriptionCreatorParamsV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 5, &wp.ImageDescriptionCreatorParamsV1.interface, &args));
         }
         pub fn createWindowsScrgb(self: *ColorManagerV1, lib: *const LibWayland) ?*wp.ImageDescriptionV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 6, &wp.ImageDescriptionV1.interface, &args));
         }
         pub fn getImageDescription(self: *ColorManagerV1, lib: *const LibWayland, reference: *wp.ImageDescriptionReferenceV1) ?*wp.ImageDescriptionV1 {
@@ -2068,7 +2068,7 @@ pub const wp = struct {
             return @ptrCast(marshalConstructor(lib, self, 7, &wp.ImageDescriptionV1.interface, &args));
         }
         pub fn createWindowsBt2100(self: *ColorManagerV1, lib: *const LibWayland) ?*wp.ImageDescriptionV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 8, &wp.ImageDescriptionV1.interface, &args));
         }
     };
@@ -2076,7 +2076,7 @@ pub const wp = struct {
         pub const Listener = extern struct {
             image_description_changed: *const fn (data: ?*anyopaque, obj: *ColorManagementOutputV1) callconv(.c) void,
         };
-        const method_types_1 = [_]?*const abi.wl_interface{ &wp.ImageDescriptionV1.interface };
+        const method_types_1 = [_]?*const abi.wl_interface{&wp.ImageDescriptionV1.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
             .{ .name = "get_image_description", .signature = "n", .types = &method_types_1 },
@@ -2099,7 +2099,7 @@ pub const wp = struct {
             marshalDestroy(lib, self, 0, &.{});
         }
         pub fn getImageDescription(self: *ColorManagementOutputV1, lib: *const LibWayland) ?*wp.ImageDescriptionV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 1, &wp.ImageDescriptionV1.interface, &args));
         }
     };
@@ -2139,8 +2139,8 @@ pub const wp = struct {
             preferred_changed: *const fn (data: ?*anyopaque, obj: *ColorManagementSurfaceFeedbackV1, identity: u32) callconv(.c) void,
             preferred_changed2: *const fn (data: ?*anyopaque, obj: *ColorManagementSurfaceFeedbackV1, identity_hi: u32, identity_lo: u32) callconv(.c) void,
         };
-        const method_types_1 = [_]?*const abi.wl_interface{ &wp.ImageDescriptionV1.interface };
-        const method_types_2 = [_]?*const abi.wl_interface{ &wp.ImageDescriptionV1.interface };
+        const method_types_1 = [_]?*const abi.wl_interface{&wp.ImageDescriptionV1.interface};
+        const method_types_2 = [_]?*const abi.wl_interface{&wp.ImageDescriptionV1.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
             .{ .name = "get_preferred", .signature = "n", .types = &method_types_1 },
@@ -2165,11 +2165,11 @@ pub const wp = struct {
             marshalDestroy(lib, self, 0, &.{});
         }
         pub fn getPreferred(self: *ColorManagementSurfaceFeedbackV1, lib: *const LibWayland) ?*wp.ImageDescriptionV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 1, &wp.ImageDescriptionV1.interface, &args));
         }
         pub fn getPreferredParametric(self: *ColorManagementSurfaceFeedbackV1, lib: *const LibWayland) ?*wp.ImageDescriptionV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 2, &wp.ImageDescriptionV1.interface, &args));
         }
     };
@@ -2179,7 +2179,7 @@ pub const wp = struct {
         pub const ERROR_BAD_FD: u32 = 2;
         pub const ERROR_BAD_SIZE: u32 = 3;
         pub const ERROR_OUT_OF_FILE: u32 = 4;
-        const method_types_0 = [_]?*const abi.wl_interface{ &wp.ImageDescriptionV1.interface };
+        const method_types_0 = [_]?*const abi.wl_interface{&wp.ImageDescriptionV1.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "create", .signature = "n", .types = &method_types_0 },
             .{ .name = "set_icc_file", .signature = "huu", .types = null },
@@ -2193,7 +2193,7 @@ pub const wp = struct {
             .events = null,
         };
         pub fn create(self: *ImageDescriptionCreatorIccV1, lib: *const LibWayland) ?*wp.ImageDescriptionV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 0, &wp.ImageDescriptionV1.interface, &args));
         }
         pub fn setIccFile(self: *ImageDescriptionCreatorIccV1, lib: *const LibWayland, icc_profile: i32, offset: u32, length: u32) void {
@@ -2211,7 +2211,7 @@ pub const wp = struct {
         pub const ERROR_INVALID_TF: u32 = 3;
         pub const ERROR_INVALID_PRIMARIES_NAMED: u32 = 4;
         pub const ERROR_INVALID_LUMINANCE: u32 = 5;
-        const method_types_0 = [_]?*const abi.wl_interface{ &wp.ImageDescriptionV1.interface };
+        const method_types_0 = [_]?*const abi.wl_interface{&wp.ImageDescriptionV1.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "create", .signature = "n", .types = &method_types_0 },
             .{ .name = "set_tf_named", .signature = "u", .types = null },
@@ -2233,19 +2233,19 @@ pub const wp = struct {
             .events = null,
         };
         pub fn create(self: *ImageDescriptionCreatorParamsV1, lib: *const LibWayland) ?*wp.ImageDescriptionV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 0, &wp.ImageDescriptionV1.interface, &args));
         }
         pub fn setTfNamed(self: *ImageDescriptionCreatorParamsV1, lib: *const LibWayland, tf: u32) void {
-            var args = [_]wl_argument{ .{ .u = tf } };
+            var args = [_]wl_argument{.{ .u = tf }};
             marshalVoid(lib, self, 1, &args);
         }
         pub fn setTfPower(self: *ImageDescriptionCreatorParamsV1, lib: *const LibWayland, eexp: u32) void {
-            var args = [_]wl_argument{ .{ .u = eexp } };
+            var args = [_]wl_argument{.{ .u = eexp }};
             marshalVoid(lib, self, 2, &args);
         }
         pub fn setPrimariesNamed(self: *ImageDescriptionCreatorParamsV1, lib: *const LibWayland, primaries: u32) void {
-            var args = [_]wl_argument{ .{ .u = primaries } };
+            var args = [_]wl_argument{.{ .u = primaries }};
             marshalVoid(lib, self, 3, &args);
         }
         pub fn setPrimaries(self: *ImageDescriptionCreatorParamsV1, lib: *const LibWayland, r_x: i32, r_y: i32, g_x: i32, g_y: i32, b_x: i32, b_y: i32, w_x: i32, w_y: i32) void {
@@ -2265,11 +2265,11 @@ pub const wp = struct {
             marshalVoid(lib, self, 7, &args);
         }
         pub fn setMaxCll(self: *ImageDescriptionCreatorParamsV1, lib: *const LibWayland, max_cll: u32) void {
-            var args = [_]wl_argument{ .{ .u = max_cll } };
+            var args = [_]wl_argument{.{ .u = max_cll }};
             marshalVoid(lib, self, 8, &args);
         }
         pub fn setMaxFall(self: *ImageDescriptionCreatorParamsV1, lib: *const LibWayland, max_fall: u32) void {
-            var args = [_]wl_argument{ .{ .u = max_fall } };
+            var args = [_]wl_argument{.{ .u = max_fall }};
             marshalVoid(lib, self, 9, &args);
         }
         pub fn destroy(self: *ImageDescriptionCreatorParamsV1, lib: *const LibWayland) void {
@@ -2288,7 +2288,7 @@ pub const wp = struct {
             ready: *const fn (data: ?*anyopaque, obj: *ImageDescriptionV1, identity: u32) callconv(.c) void,
             ready2: *const fn (data: ?*anyopaque, obj: *ImageDescriptionV1, identity_hi: u32, identity_lo: u32) callconv(.c) void,
         };
-        const method_types_1 = [_]?*const abi.wl_interface{ &wp.ImageDescriptionInfoV1.interface };
+        const method_types_1 = [_]?*const abi.wl_interface{&wp.ImageDescriptionInfoV1.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
             .{ .name = "get_information", .signature = "n", .types = &method_types_1 },
@@ -2313,7 +2313,7 @@ pub const wp = struct {
             marshalDestroy(lib, self, 0, &.{});
         }
         pub fn getInformation(self: *ImageDescriptionV1, lib: *const LibWayland) ?*wp.ImageDescriptionInfoV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 1, &wp.ImageDescriptionInfoV1.interface, &args));
         }
     };
@@ -2409,9 +2409,9 @@ pub const zwp = struct {
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
         };
-        const event_types_0 = [_]?*const abi.wl_interface{ &zwp.TabletV2.interface };
-        const event_types_1 = [_]?*const abi.wl_interface{ &zwp.TabletToolV2.interface };
-        const event_types_2 = [_]?*const abi.wl_interface{ &zwp.TabletPadV2.interface };
+        const event_types_0 = [_]?*const abi.wl_interface{&zwp.TabletV2.interface};
+        const event_types_1 = [_]?*const abi.wl_interface{&zwp.TabletToolV2.interface};
+        const event_types_2 = [_]?*const abi.wl_interface{&zwp.TabletPadV2.interface};
         const event_msgs = [_]abi.wl_message{
             .{ .name = "tablet_added", .signature = "n", .types = &event_types_0 },
             .{ .name = "tool_added", .signature = "n", .types = &event_types_1 },
@@ -2451,7 +2451,7 @@ pub const zwp = struct {
         pub const BUTTON_STATE_PRESSED: u32 = 1;
         pub const ERROR_ROLE: u32 = 0;
         pub const Listener = extern struct {
-            @"type": *const fn (data: ?*anyopaque, obj: *TabletToolV2, tool_type: u32) callconv(.c) void,
+            type: *const fn (data: ?*anyopaque, obj: *TabletToolV2, tool_type: u32) callconv(.c) void,
             hardware_serial: *const fn (data: ?*anyopaque, obj: *TabletToolV2, hardware_serial_hi: u32, hardware_serial_lo: u32) callconv(.c) void,
             hardware_id_wacom: *const fn (data: ?*anyopaque, obj: *TabletToolV2, hardware_id_hi: u32, hardware_id_lo: u32) callconv(.c) void,
             capability: *const fn (data: ?*anyopaque, obj: *TabletToolV2, capability: u32) callconv(.c) void,
@@ -2644,9 +2644,9 @@ pub const zwp = struct {
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
         };
-        const event_types_1 = [_]?*const abi.wl_interface{ &zwp.TabletPadRingV2.interface };
-        const event_types_2 = [_]?*const abi.wl_interface{ &zwp.TabletPadStripV2.interface };
-        const event_types_6 = [_]?*const abi.wl_interface{ &zwp.TabletPadDialV2.interface };
+        const event_types_1 = [_]?*const abi.wl_interface{&zwp.TabletPadRingV2.interface};
+        const event_types_2 = [_]?*const abi.wl_interface{&zwp.TabletPadStripV2.interface};
+        const event_types_6 = [_]?*const abi.wl_interface{&zwp.TabletPadDialV2.interface};
         const event_msgs = [_]abi.wl_message{
             .{ .name = "buttons", .signature = "a", .types = null },
             .{ .name = "ring", .signature = "n", .types = &event_types_1 },
@@ -2688,7 +2688,7 @@ pub const zwp = struct {
             .{ .name = "set_feedback", .signature = "usu", .types = null },
             .{ .name = "destroy", .signature = "", .types = null },
         };
-        const event_types_0 = [_]?*const abi.wl_interface{ &zwp.TabletPadGroupV2.interface };
+        const event_types_0 = [_]?*const abi.wl_interface{&zwp.TabletPadGroupV2.interface};
         const event_types_5 = [_]?*const abi.wl_interface{ null, &zwp.TabletV2.interface, &wl.Surface.interface };
         const event_types_6 = [_]?*const abi.wl_interface{ null, &wl.Surface.interface };
         const event_msgs = [_]abi.wl_message{
@@ -2835,7 +2835,7 @@ pub const zwp = struct {
             locked: *const fn (data: ?*anyopaque, obj: *LockedPointerV1) callconv(.c) void,
             unlocked: *const fn (data: ?*anyopaque, obj: *LockedPointerV1) callconv(.c) void,
         };
-        const method_types_2 = [_]?*const abi.wl_interface{ &wl.Region.interface };
+        const method_types_2 = [_]?*const abi.wl_interface{&wl.Region.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
             .{ .name = "set_cursor_position_hint", .signature = "ff", .types = null },
@@ -2864,7 +2864,7 @@ pub const zwp = struct {
             marshalVoid(lib, self, 1, &args);
         }
         pub fn setRegion(self: *LockedPointerV1, lib: *const LibWayland, region: ?*wl.Region) void {
-            var args = [_]wl_argument{ .{ .o = region } };
+            var args = [_]wl_argument{.{ .o = region }};
             marshalVoid(lib, self, 2, &args);
         }
     };
@@ -2873,7 +2873,7 @@ pub const zwp = struct {
             confined: *const fn (data: ?*anyopaque, obj: *ConfinedPointerV1) callconv(.c) void,
             unconfined: *const fn (data: ?*anyopaque, obj: *ConfinedPointerV1) callconv(.c) void,
         };
-        const method_types_1 = [_]?*const abi.wl_interface{ &wl.Region.interface };
+        const method_types_1 = [_]?*const abi.wl_interface{&wl.Region.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "destroy", .signature = "", .types = null },
             .{ .name = "set_region", .signature = "?o", .types = &method_types_1 },
@@ -2897,7 +2897,7 @@ pub const zwp = struct {
             marshalDestroy(lib, self, 0, &.{});
         }
         pub fn setRegion(self: *ConfinedPointerV1, lib: *const LibWayland, region: ?*wl.Region) void {
-            var args = [_]wl_argument{ .{ .o = region } };
+            var args = [_]wl_argument{.{ .o = region }};
             marshalVoid(lib, self, 1, &args);
         }
     };
@@ -3035,7 +3035,7 @@ pub const zwp = struct {
         }
     };
     pub const PrimarySelectionDeviceManagerV1 = opaque {
-        const method_types_0 = [_]?*const abi.wl_interface{ &zwp.PrimarySelectionSourceV1.interface };
+        const method_types_0 = [_]?*const abi.wl_interface{&zwp.PrimarySelectionSourceV1.interface};
         const method_types_1 = [_]?*const abi.wl_interface{ &zwp.PrimarySelectionDeviceV1.interface, &wl.Seat.interface };
         const method_msgs = [_]abi.wl_message{
             .{ .name = "create_source", .signature = "n", .types = &method_types_0 },
@@ -3051,7 +3051,7 @@ pub const zwp = struct {
             .events = null,
         };
         pub fn createSource(self: *PrimarySelectionDeviceManagerV1, lib: *const LibWayland) ?*zwp.PrimarySelectionSourceV1 {
-            var args = [_]wl_argument{ .{ .n = 0 } };
+            var args = [_]wl_argument{.{ .n = 0 }};
             return @ptrCast(marshalConstructor(lib, self, 0, &zwp.PrimarySelectionSourceV1.interface, &args));
         }
         pub fn getDevice(self: *PrimarySelectionDeviceManagerV1, lib: *const LibWayland, seat: *wl.Seat) ?*zwp.PrimarySelectionDeviceV1 {
@@ -3072,8 +3072,8 @@ pub const zwp = struct {
             .{ .name = "set_selection", .signature = "?ou", .types = &method_types_0 },
             .{ .name = "destroy", .signature = "", .types = null },
         };
-        const event_types_0 = [_]?*const abi.wl_interface{ &zwp.PrimarySelectionOfferV1.interface };
-        const event_types_1 = [_]?*const abi.wl_interface{ &zwp.PrimarySelectionOfferV1.interface };
+        const event_types_0 = [_]?*const abi.wl_interface{&zwp.PrimarySelectionOfferV1.interface};
+        const event_types_1 = [_]?*const abi.wl_interface{&zwp.PrimarySelectionOfferV1.interface};
         const event_msgs = [_]abi.wl_message{
             .{ .name = "data_offer", .signature = "n", .types = &event_types_0 },
             .{ .name = "selection", .signature = "?o", .types = &event_types_1 },
@@ -3152,7 +3152,7 @@ pub const zwp = struct {
             _ = lib.proxy_add_listener(@ptrCast(self), @ptrCast(listener), data);
         }
         pub fn offer(self: *PrimarySelectionSourceV1, lib: *const LibWayland, mime_type: [*:0]const u8) void {
-            var args = [_]wl_argument{ .{ .s = mime_type } };
+            var args = [_]wl_argument{.{ .s = mime_type }};
             marshalVoid(lib, self, 0, &args);
         }
         pub fn destroy(self: *PrimarySelectionSourceV1, lib: *const LibWayland) void {
@@ -3312,8 +3312,8 @@ pub const zwp = struct {
             .{ .name = "show_input_panel", .signature = "2", .types = null },
             .{ .name = "hide_input_panel", .signature = "2", .types = null },
         };
-        const event_types_0 = [_]?*const abi.wl_interface{ &wl.Surface.interface };
-        const event_types_1 = [_]?*const abi.wl_interface{ &wl.Surface.interface };
+        const event_types_0 = [_]?*const abi.wl_interface{&wl.Surface.interface};
+        const event_types_1 = [_]?*const abi.wl_interface{&wl.Surface.interface};
         const event_msgs = [_]abi.wl_message{
             .{ .name = "enter", .signature = "o", .types = &event_types_0 },
             .{ .name = "leave", .signature = "o", .types = &event_types_1 },
@@ -3350,7 +3350,7 @@ pub const zwp = struct {
             marshalVoid(lib, self, 3, &args);
         }
         pub fn setTextChangeCause(self: *TextInputV3, lib: *const LibWayland, cause: u32) void {
-            var args = [_]wl_argument{ .{ .u = cause } };
+            var args = [_]wl_argument{.{ .u = cause }};
             marshalVoid(lib, self, 4, &args);
         }
         pub fn setContentType(self: *TextInputV3, lib: *const LibWayland, hint: u32, purpose: u32) void {
@@ -3365,7 +3365,7 @@ pub const zwp = struct {
             marshalVoid(lib, self, 7, &.{});
         }
         pub fn setAvailableActions(self: *TextInputV3, lib: *const LibWayland, available_actions: *abi.wl_array) void {
-            var args = [_]wl_argument{ .{ .a = available_actions } };
+            var args = [_]wl_argument{.{ .a = available_actions }};
             marshalVoid(lib, self, 8, &args);
         }
         pub fn showInputPanel(self: *TextInputV3, lib: *const LibWayland) void {
@@ -3455,7 +3455,7 @@ pub const zxdg = struct {
             marshalDestroy(lib, self, 0, &.{});
         }
         pub fn setMode(self: *ToplevelDecorationV1, lib: *const LibWayland, mode: u32) void {
-            var args = [_]wl_argument{ .{ .u = mode } };
+            var args = [_]wl_argument{.{ .u = mode }};
             marshalVoid(lib, self, 1, &args);
         }
         pub fn unsetMode(self: *ToplevelDecorationV1, lib: *const LibWayland) void {
@@ -3515,7 +3515,7 @@ pub const zwlr = struct {
             configure: *const fn (data: ?*anyopaque, obj: *LayerSurfaceV1, serial: u32, width: u32, height: u32) callconv(.c) void,
             closed: *const fn (data: ?*anyopaque, obj: *LayerSurfaceV1) callconv(.c) void,
         };
-        const method_types_5 = [_]?*const abi.wl_interface{ &xdg.Popup.interface };
+        const method_types_5 = [_]?*const abi.wl_interface{&xdg.Popup.interface};
         const method_msgs = [_]abi.wl_message{
             .{ .name = "set_size", .signature = "uu", .types = null },
             .{ .name = "set_anchor", .signature = "u", .types = null },
@@ -3548,11 +3548,11 @@ pub const zwlr = struct {
             marshalVoid(lib, self, 0, &args);
         }
         pub fn setAnchor(self: *LayerSurfaceV1, lib: *const LibWayland, anchor: u32) void {
-            var args = [_]wl_argument{ .{ .u = anchor } };
+            var args = [_]wl_argument{.{ .u = anchor }};
             marshalVoid(lib, self, 1, &args);
         }
         pub fn setExclusiveZone(self: *LayerSurfaceV1, lib: *const LibWayland, zone: i32) void {
-            var args = [_]wl_argument{ .{ .i = zone } };
+            var args = [_]wl_argument{.{ .i = zone }};
             marshalVoid(lib, self, 2, &args);
         }
         pub fn setMargin(self: *LayerSurfaceV1, lib: *const LibWayland, top: i32, right: i32, bottom: i32, left: i32) void {
@@ -3560,26 +3560,26 @@ pub const zwlr = struct {
             marshalVoid(lib, self, 3, &args);
         }
         pub fn setKeyboardInteractivity(self: *LayerSurfaceV1, lib: *const LibWayland, keyboard_interactivity: u32) void {
-            var args = [_]wl_argument{ .{ .u = keyboard_interactivity } };
+            var args = [_]wl_argument{.{ .u = keyboard_interactivity }};
             marshalVoid(lib, self, 4, &args);
         }
         pub fn getPopup(self: *LayerSurfaceV1, lib: *const LibWayland, popup: *xdg.Popup) void {
-            var args = [_]wl_argument{ .{ .o = popup } };
+            var args = [_]wl_argument{.{ .o = popup }};
             marshalVoid(lib, self, 5, &args);
         }
         pub fn ackConfigure(self: *LayerSurfaceV1, lib: *const LibWayland, serial: u32) void {
-            var args = [_]wl_argument{ .{ .u = serial } };
+            var args = [_]wl_argument{.{ .u = serial }};
             marshalVoid(lib, self, 6, &args);
         }
         pub fn destroy(self: *LayerSurfaceV1, lib: *const LibWayland) void {
             marshalDestroy(lib, self, 7, &.{});
         }
         pub fn setLayer(self: *LayerSurfaceV1, lib: *const LibWayland, layer: u32) void {
-            var args = [_]wl_argument{ .{ .u = layer } };
+            var args = [_]wl_argument{.{ .u = layer }};
             marshalVoid(lib, self, 8, &args);
         }
         pub fn setExclusiveEdge(self: *LayerSurfaceV1, lib: *const LibWayland, edge: u32) void {
-            var args = [_]wl_argument{ .{ .u = edge } };
+            var args = [_]wl_argument{.{ .u = edge }};
             marshalVoid(lib, self, 9, &args);
         }
     };

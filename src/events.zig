@@ -297,7 +297,7 @@ pub const Event = union(enum) {
             .pointer_motion => |p| try writer.print("Event.pointer_motion(win={d}, x={d:.1}, y={d:.1})", .{ p.window_id, p.x, p.y }),
             .raw_pointer_delta => |d| try writer.print("Event.raw_pointer_delta(dx={d:.2}, dy={d:.2})", .{ d.dx, d.dy }),
             .pointer_button => |b| try writer.print("Event.pointer_button(win={d}, btn={d}, state={s})", .{
-                b.window_id, @intFromEnum(b.button), @tagName(b.state),
+                b.window_id, @backingInt(b.button), @tagName(b.state),
             }),
             .pointer_scroll => |s| try writer.print("Event.pointer_scroll(win={d}, dx={d:.2}, dy={d:.2})", .{ s.window_id, s.dx, s.dy }),
             .pointer_enter => |p| try writer.print("Event.pointer_enter(win={d}, x={d:.1}, y={d:.1})", .{ p.window_id, p.x, p.y }),
