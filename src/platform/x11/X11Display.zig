@@ -892,6 +892,7 @@ pub const X11Display = struct {
                 .window_id = win.window_id,
                 .scancode = kev.detail,
                 .keysym = tr.keysym,
+                .key = events.Key.fromKeysym(tr.keysym),
                 .state = if (is_repeat) .repeat else if (pressed) .pressed else .released,
                 .modifiers = mods,
                 .utf8_len = tr.utf8_len,

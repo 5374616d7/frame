@@ -32,6 +32,7 @@ pub const GlobalRemoveHook = types.GlobalRemoveHook;
 pub const X11RawEventHook = types.X11RawEventHook;
 
 pub const Event = events.Event;
+pub const Key = events.Key;
 pub const KeyEvent = events.KeyEvent;
 pub const KeyState = events.KeyState;
 pub const ButtonState = events.ButtonState;

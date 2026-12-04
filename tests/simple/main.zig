@@ -103,7 +103,7 @@ pub fn main(init: std.process.Init) !void {
                 sz.width, sz.height, sz.physical_width, sz.physical_height,
             }),
             .key => |k| {
-                if (k.state == .pressed and k.keysym == 0xff1b) break; // Escape
+                if (k.state == .pressed and k.key == .escape) break;
             },
             else => {},
         }

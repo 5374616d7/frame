@@ -34,6 +34,190 @@ pub const MouseButton = enum(u32) {
     _,
 };
 
+/// Logical keyboard key translated from the XKB keysym.
+pub const Key = enum(u16) {
+    unknown = 0,
+
+    // Letters
+    a,
+    b,
+    c,
+    d,
+    e,
+    f,
+    g,
+    h,
+    i,
+    j,
+    k,
+    l,
+    m,
+    n,
+    o,
+    p,
+    q,
+    r,
+    s,
+    t,
+    u,
+    v,
+    w,
+    x,
+    y,
+    z,
+
+    // Digits
+    digit_0,
+    digit_1,
+    digit_2,
+    digit_3,
+    digit_4,
+    digit_5,
+    digit_6,
+    digit_7,
+    digit_8,
+    digit_9,
+
+    // Function keys
+    f1,
+    f2,
+    f3,
+    f4,
+    f5,
+    f6,
+    f7,
+    f8,
+    f9,
+    f10,
+    f11,
+    f12,
+
+    // Navigation & editing
+    escape,
+    enter,
+    tab,
+    backspace,
+    space,
+    insert,
+    delete,
+    home,
+    end,
+    page_up,
+    page_down,
+    up,
+    down,
+    left,
+    right,
+
+    // Modifiers & locks
+    left_shift,
+    right_shift,
+    left_ctrl,
+    right_ctrl,
+    left_alt,
+    right_alt,
+    left_super,
+    right_super,
+    caps_lock,
+    num_lock,
+    scroll_lock,
+
+    // Punctuation
+    minus,
+    equal,
+    left_bracket,
+    right_bracket,
+    backslash,
+    semicolon,
+    apostrophe,
+    grave,
+    comma,
+    period,
+    slash,
+
+    // Numpad
+    kp_0,
+    kp_1,
+    kp_2,
+    kp_3,
+    kp_4,
+    kp_5,
+    kp_6,
+    kp_7,
+    kp_8,
+    kp_9,
+    kp_enter,
+    kp_plus,
+    kp_minus,
+    kp_multiply,
+    kp_divide,
+    kp_decimal,
+
+    pub fn fromKeysym(sym: u32) Key {
+        if (sym >= 'a' and sym <= 'z') {
+            return @fromBackingInt(@intCast(@backingInt(Key.a) + (sym - 'a')));
+        }
+        if (sym >= 'A' and sym <= 'Z') {
+            return @fromBackingInt(@intCast(@backingInt(Key.a) + (sym - 'A')));
+        }
+        if (sym >= '0' and sym <= '9') {
+            return @fromBackingInt(@intCast(@backingInt(Key.digit_0) + (sym - '0')));
+        }
+        if (sym >= 0xffbe and sym <= 0xffc9) {
+            return @fromBackingInt(@intCast(@backingInt(Key.f1) + (sym - 0xffbe)));
+        }
+        if (sym >= 0xffb0 and sym <= 0xffb9) {
+            return @fromBackingInt(@intCast(@backingInt(Key.kp_0) + (sym - 0xffb0)));
+        }
+        return switch (sym) {
+            0xff1b => .escape,
+            0xff0d => .enter,
+            0xff09 => .tab,
+            0xff08 => .backspace,
+            0x0020 => .space,
+            0xff63 => .insert,
+            0xffff => .delete,
+            0xff50 => .home,
+            0xff57 => .end,
+            0xff55 => .page_up,
+            0xff56 => .page_down,
+            0xff51 => .left,
+            0xff52 => .up,
+            0xff53 => .right,
+            0xff54 => .down,
+            0xffe1 => .left_shift,
+            0xffe2 => .right_shift,
+            0xffe3 => .left_ctrl,
+            0xffe4 => .right_ctrl,
+            0xffe9 => .left_alt,
+            0xffea, 0xfe03 => .right_alt,
+            0xffeb => .left_super,
+            0xffec => .right_super,
+            0xffe5 => .caps_lock,
+            0xff7f => .num_lock,
+            0xff14 => .scroll_lock,
+            '-' => .minus,
+            '=' => .equal,
+            '[' => .left_bracket,
+            ']' => .right_bracket,
+            '\\' => .backslash,
+            ';' => .semicolon,
+            '\'' => .apostrophe,
+            '`' => .grave,
+            ',' => .comma,
+            '.' => .period,
+            '/' => .slash,
+            0xff8d => .kp_enter,
+            0xffab => .kp_plus,
+            0xffad => .kp_minus,
+            0xffaa => .kp_multiply,
+            0xffaf => .kp_divide,
+            0xffae => .kp_decimal,
+            else => .unknown,
+        };
+    }
+};
+
 /// Active keyboard modifier state.
 pub const Modifiers = packed struct(u8) {
     shift: bool = false,
@@ -45,13 +229,15 @@ pub const Modifiers = packed struct(u8) {
     _pad: u2 = 0,
 };
 
-/// Keyboard key event with XKB keysym and UTF-8 text.
+/// Keyboard key event with translated `Key`, XKB keysym, and UTF-8 text.
 pub const KeyEvent = struct {
     window_id: WindowId,
     /// Hardware scancode (evdev keycode on Wayland, X11 keycode on X11).
     scancode: u32,
     /// Translated XKB keysym.
     keysym: u32,
+    /// Layout-aware translated key enum.
+    key: Key = .unknown,
     state: KeyState,
     modifiers: Modifiers = .{},
     utf8_len: u8 = 0,
@@ -288,8 +474,8 @@ pub const Event = union(enum) {
             }),
             .redraw_requested => |id| try writer.print("Event.redraw_requested(win={d})", .{id}),
             .focus_changed => |f| try writer.print("Event.focus_changed(win={d}, focused={})", .{ f.window_id, f.focused }),
-            .key => |k| try writer.print("Event.key(win={d}, code={d}, sym=0x{x}, state={s}, utf8=\"{s}\")", .{
-                k.window_id, k.scancode, k.keysym, @tagName(k.state), k.utf8(),
+            .key => |k| try writer.print("Event.key(win={d}, key={s}, code={d}, sym=0x{x}, state={s}, utf8=\"{s}\")", .{
+                k.window_id, @tagName(k.key), k.scancode, k.keysym, @tagName(k.state), k.utf8(),
             }),
             .modifiers_changed => |m| try writer.print("Event.modifiers_changed(win={d}, shift={}, ctrl={}, alt={}, super={})", .{
                 m.window_id, m.modifiers.shift, m.modifiers.ctrl, m.modifiers.alt, m.modifiers.super,
