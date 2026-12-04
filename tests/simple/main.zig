@@ -59,6 +59,35 @@ pub fn main(init: std.process.Init) !void {
     }
 
     if (smoke) {
+        var popup = try display.createPopup(.{
+            .parent = win,
+            .size = .{ .width = 200, .height = 120 },
+            .x = 20,
+            .y = 20,
+        });
+        defer popup.deinit();
+
+        if (display.as(frame.wayland.WaylandDisplay)) |wl_disp| {
+            if (wl_disp.layer_shell != null) {
+                var layer = try wl_disp.createLayerSurface(.{
+                    .layer = .overlay,
+                    .anchor = .{ .top = true, .left = true },
+                    .size = .{ .width = 300, .height = 40 },
+                });
+                defer layer.deinit();
+                std.debug.print("LayerSurface smoke OK\n", .{});
+            }
+        }
+
+        try display.setClipboardEntries(.clipboard, &.{
+            .{ .mime_type = "text/plain;charset=utf-8", .data = "hello frame" },
+            .{ .mime_type = "text/html", .data = "<b>hello frame</b>" },
+        });
+        const mimes = try display.getClipboardMimeTypes(.clipboard, arena);
+        if (try display.getClipboardData(.clipboard, "text/html", arena)) |html| {
+            std.debug.print("Clipboard smoke OK (mimes={d}, html=\"{s}\")\n", .{ mimes.len, html });
+        }
+
         _ = try display.dispatch();
         try display.flush();
         while (display.pollEvent()) |ev| {

@@ -1,5 +1,6 @@
 const std = @import("std");
 const types = @import("../../types.zig");
+const events = @import("../../events.zig");
 const Window = @import("../../window.zig").Window;
 const xcb = @import("abi.zig");
 
@@ -46,6 +47,13 @@ pub const X11Window = struct {
     owns_colormap: bool = false,
 
     current_size: types.Size,
+    pos_x: i32 = 0,
+    pos_y: i32 = 0,
+    window_state: events.WindowStateChangedEvent,
+    cursor_id: xcb.cursor_t = 0,
+    cursor_visible: bool = true,
+    cursor_icon: types.CursorIcon = .default,
+    xic: u32 = 0,
     min_size: ?types.Size = null,
     max_size: ?types.Size = null,
     resizable: bool = true,
@@ -54,6 +62,7 @@ pub const X11Window = struct {
         .id = vtId,
         .rawHandle = vtRawHandle,
         .size = vtSize,
+        .tiledEdges = vtTiledEdges,
         .requestRedraw = vtRequestRedraw,
         .setTitle = vtSetTitle,
         .setMinSize = vtSetMinSize,
@@ -61,6 +70,12 @@ pub const X11Window = struct {
         .setResizable = vtSetResizable,
         .setParent = vtSetParent,
         .activate = vtActivate,
+        .setCursorIcon = vtSetCursorIcon,
+        .setCursorVisible = vtSetCursorVisible,
+        .setCursorGrab = vtSetCursorGrab,
+        .setIdleInhibited = vtSetIdleInhibited,
+        .setShortcutsInhibited = vtSetShortcutsInhibited,
+        .setWindowGeometry = vtSetWindowGeometry,
         .deinit = vtDeinit,
     };
 
@@ -100,7 +115,8 @@ pub const X11Window = struct {
             xcb.EVENT_MASK_POINTER_MOTION |
             xcb.EVENT_MASK_EXPOSURE |
             xcb.EVENT_MASK_STRUCTURE_NOTIFY |
-            xcb.EVENT_MASK_FOCUS_CHANGE;
+            xcb.EVENT_MASK_FOCUS_CHANGE |
+            xcb.EVENT_MASK_PROPERTY_CHANGE;
 
         const value_mask: u32 = xcb.CW_BACK_PIXEL | xcb.CW_BORDER_PIXEL | xcb.CW_EVENT_MASK | xcb.CW_COLORMAP;
         const value_list = [_]u32{
@@ -136,6 +152,7 @@ pub const X11Window = struct {
             .colormap = cmap,
             .owns_colormap = owns_cmap,
             .current_size = config.size,
+            .window_state = .{ .window_id = window_id },
             .min_size = config.min_size,
             .max_size = config.max_size,
             .resizable = config.resizable,
@@ -200,15 +217,131 @@ pub const X11Window = struct {
             );
         }
 
+        // Advertise XDND v5 support
+        if (display.atom_xdnd_aware != 0) {
+            const xdnd_ver: u32 = 5;
+            _ = lib.change_property(conn, xcb.PROP_MODE_REPLACE, win_xid, display.atom_xdnd_aware, xcb.ATOM_ATOM, 32, 1, &xdnd_ver);
+        }
+
+        if (config.modal and display.atom_net_wm_state_modal != 0) {
+            _ = lib.change_property(conn, xcb.PROP_MODE_REPLACE, win_xid, display.atom_net_wm_state, xcb.ATOM_ATOM, 32, 1, &display.atom_net_wm_state_modal);
+        }
+
         _ = lib.map_window(conn, win_xid);
         _ = lib.flush(conn);
 
+        display.createIcForWindow(self);
+
+        return self;
+    }
+
+    pub fn initPopup(display: *X11Display, window_id: types.WindowId, config: types.PopupConfig) !*X11Window {
+        const lib = &display.lib;
+        const conn = display.connection;
+        const parent_win = config.parent.as(X11Window) orelse return error.InvalidParentWindow;
+
+        var abs_x: i16 = @intCast(config.x);
+        var abs_y: i16 = @intCast(config.y);
+        const tr_cookie = lib.translate_coordinates(conn, parent_win.window, display.root, abs_x, abs_y);
+        if (lib.translate_coordinates_reply(conn, tr_cookie, null)) |tr| {
+            defer lib.c_free(tr);
+            abs_x = tr.dst_x;
+            abs_y = tr.dst_y;
+        }
+
+        var depth: u8 = display.screen.root_depth;
+        var visual: xcb.visualid_t = display.screen.root_visual;
+        var cmap: xcb.colormap_t = display.screen.default_colormap;
+        var owns_cmap = false;
+
+        if (config.transparent) {
+            if (findArgb32Visual(lib, display.screen)) |argb_vis| {
+                depth = 32;
+                visual = argb_vis;
+                cmap = lib.generate_id(conn);
+                _ = lib.create_colormap(conn, 0, cmap, display.root, visual);
+                owns_cmap = true;
+            }
+        }
+
+        const win_xid = lib.generate_id(conn);
+        const event_mask: u32 = xcb.EVENT_MASK_KEY_PRESS |
+            xcb.EVENT_MASK_KEY_RELEASE |
+            xcb.EVENT_MASK_BUTTON_PRESS |
+            xcb.EVENT_MASK_BUTTON_RELEASE |
+            xcb.EVENT_MASK_ENTER_WINDOW |
+            xcb.EVENT_MASK_LEAVE_WINDOW |
+            xcb.EVENT_MASK_POINTER_MOTION |
+            xcb.EVENT_MASK_EXPOSURE |
+            xcb.EVENT_MASK_STRUCTURE_NOTIFY;
+
+        // XCB value_list must be ordered by ascending mask bit:
+        // CW_BACK_PIXEL (2), CW_BORDER_PIXEL (8), CW_OVERRIDE_REDIRECT (512), CW_EVENT_MASK (2048), CW_COLORMAP (8192)
+        const value_mask: u32 = xcb.CW_BACK_PIXEL | xcb.CW_BORDER_PIXEL | xcb.CW_OVERRIDE_REDIRECT | xcb.CW_EVENT_MASK | xcb.CW_COLORMAP;
+        const value_list = [_]u32{
+            if (owns_cmap) 0 else display.screen.black_pixel,
+            0,
+            1,
+            event_mask,
+            cmap,
+        };
+
+        _ = lib.create_window(
+            conn,
+            depth,
+            win_xid,
+            display.root,
+            abs_x,
+            abs_y,
+            @intCast(@min(config.size.width, 0xFFFF)),
+            @intCast(@min(config.size.height, 0xFFFF)),
+            0,
+            xcb.WINDOW_CLASS_INPUT_OUTPUT,
+            visual,
+            value_mask,
+            &value_list,
+        );
+
+        const self = try display.allocator.create(X11Window);
+        self.* = .{
+            .allocator = display.allocator,
+            .display = display,
+            .window_id = window_id,
+            .window = win_xid,
+            .visual_id = visual,
+            .colormap = cmap,
+            .owns_colormap = owns_cmap,
+            .current_size = config.size,
+            .window_state = .{ .window_id = window_id },
+            .resizable = false,
+        };
+
+        if (display.atom_net_wm_window_type != 0 and display.atom_net_wm_window_type_popup != 0) {
+            _ = lib.change_property(
+                conn,
+                xcb.PROP_MODE_REPLACE,
+                win_xid,
+                display.atom_net_wm_window_type,
+                xcb.ATOM_ATOM,
+                32,
+                1,
+                &display.atom_net_wm_window_type_popup,
+            );
+        }
+
+        _ = lib.map_window(conn, win_xid);
+        if (config.grab) {
+            _ = lib.grab_pointer(conn, 1, win_xid, 0, 1, 1, 0, 0, 0);
+        }
+        _ = lib.flush(conn);
         return self;
     }
 
     pub fn deinit(self: *X11Window) void {
         const lib = &self.display.lib;
         self.display.removeWindow(self);
+        self.display.destroyIcForWindow(self);
+        if (self.cursor_id != 0) _ = lib.free_cursor(self.display.connection, self.cursor_id);
         _ = lib.destroy_window(self.display.connection, self.window);
         if (self.owns_colormap) {
             _ = lib.free_colormap(self.display.connection, self.colormap);
@@ -315,6 +448,10 @@ pub const X11Window = struct {
         return self.current_size;
     }
 
+    fn vtTiledEdges(_: *anyopaque) types.TiledEdges {
+        return types.TiledEdges.NONE;
+    }
+
     fn vtRequestRedraw(ptr: *anyopaque) void {
         const self: *X11Window = @ptrCast(@alignCast(ptr));
         self.display.events.push(.{ .redraw_requested = self.window_id });
@@ -379,6 +516,81 @@ pub const X11Window = struct {
         _ = self.display.lib.send_event(self.display.connection, 0, self.display.root, 0x00180000, &msg);
         _ = self.display.lib.flush(self.display.connection);
     }
+
+    fn applyX11Cursor(self: *X11Window) void {
+        const lib = &self.display.lib;
+        const conn = self.display.connection;
+        if (self.cursor_id != 0) {
+            _ = lib.free_cursor(conn, self.cursor_id);
+            self.cursor_id = 0;
+        }
+        if (!self.cursor_visible) {
+            const pix = lib.generate_id(conn);
+            _ = lib.create_pixmap(conn, 1, pix, self.window, 1, 1);
+            const cur = lib.generate_id(conn);
+            _ = lib.create_cursor(conn, cur, pix, pix, 0, 0, 0, 0, 0, 0, 0, 0);
+            _ = lib.free_pixmap(conn, pix);
+            self.cursor_id = cur;
+        } else if (self.cursor_icon != .default) {
+            const font = lib.generate_id(conn);
+            const fname = "cursor";
+            _ = lib.open_font(conn, font, fname.len, fname.ptr);
+            const glyph: u16 = switch (self.cursor_icon) {
+                .default => 68,
+                .pointer => 60,
+                .text => 152,
+                .crosshair => 34,
+                .grab, .grabbing => 58,
+                .move => 52,
+                .not_allowed => 24,
+                .wait, .progress => 150,
+                .resize_n => 138,
+                .resize_s => 16,
+                .resize_e => 96,
+                .resize_w => 70,
+                .resize_ne => 136,
+                .resize_nw => 134,
+                .resize_se => 14,
+                .resize_sw => 12,
+            };
+            const cur = lib.generate_id(conn);
+            _ = lib.create_glyph_cursor(conn, cur, font, font, glyph, glyph + 1, 0, 0, 0, 0xFFFF, 0xFFFF, 0xFFFF);
+            _ = lib.close_font(conn, font);
+            self.cursor_id = cur;
+        }
+        const val = [_]u32{self.cursor_id};
+        _ = lib.change_window_attributes(conn, self.window, xcb.CW_CURSOR, &val);
+        _ = lib.flush(conn);
+    }
+
+    fn vtSetCursorIcon(ptr: *anyopaque, icon: types.CursorIcon) void {
+        const self: *X11Window = @ptrCast(@alignCast(ptr));
+        self.cursor_icon = icon;
+        self.applyX11Cursor();
+    }
+
+    fn vtSetCursorVisible(ptr: *anyopaque, visible: bool) void {
+        const self: *X11Window = @ptrCast(@alignCast(ptr));
+        self.cursor_visible = visible;
+        self.applyX11Cursor();
+    }
+
+    fn vtSetCursorGrab(ptr: *anyopaque, mode: types.CursorGrabMode) void {
+        const self: *X11Window = @ptrCast(@alignCast(ptr));
+        const lib = &self.display.lib;
+        const conn = self.display.connection;
+        switch (mode) {
+            .none => _ = lib.ungrab_pointer(conn, 0),
+            .confined, .locked => {
+                _ = lib.grab_pointer(conn, 1, self.window, 0, 1, 1, self.window, self.cursor_id, 0);
+            },
+        }
+        _ = lib.flush(conn);
+    }
+
+    fn vtSetIdleInhibited(_: *anyopaque, _: bool) void {}
+    fn vtSetShortcutsInhibited(_: *anyopaque, _: bool) void {}
+    fn vtSetWindowGeometry(_: *anyopaque, _: ?types.Rect) void {}
 
     fn vtDeinit(ptr: *anyopaque) void {
         const self: *X11Window = @ptrCast(@alignCast(ptr));

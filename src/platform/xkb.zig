@@ -168,9 +168,9 @@ pub const XkbContext = struct {
     pub fn translateKey(self: *XkbContext, xkb_keycode: u32, pressed: bool) struct {
         keysym: u32,
         utf8_len: u8,
-        utf8_buf: [16]u8,
+        utf8_buf: [8]u8,
     } {
-        var out_buf: [16]u8 = @splat(0);
+        var out_buf: [8]u8 = @splat(0);
         const lib = &(self.lib orelse return .{ .keysym = 0, .utf8_len = 0, .utf8_buf = out_buf });
         const st = self.state orelse return .{ .keysym = 0, .utf8_len = 0, .utf8_buf = out_buf };
 

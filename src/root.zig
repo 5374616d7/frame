@@ -8,11 +8,23 @@ pub const Window = @import("window.zig").Window;
 
 pub const Backend = types.Backend;
 pub const DecorationMode = types.DecorationMode;
+pub const CursorIcon = types.CursorIcon;
+pub const CursorGrabMode = types.CursorGrabMode;
+pub const ClipboardTarget = types.ClipboardTarget;
+pub const ClipboardEntry = types.ClipboardEntry;
 pub const Size = types.Size;
+pub const Rect = types.Rect;
+pub const TiledEdges = types.TiledEdges;
 pub const WindowId = types.WindowId;
 pub const RawWindowHandle = types.RawWindowHandle;
 pub const DisplayConfig = types.DisplayConfig;
 pub const WindowConfig = types.WindowConfig;
+pub const PopupConfig = types.PopupConfig;
+pub const Layer = types.Layer;
+pub const LayerAnchor = types.LayerAnchor;
+pub const LayerMargin = types.LayerMargin;
+pub const LayerKeyboardInteractivity = types.LayerKeyboardInteractivity;
+pub const LayerSurfaceConfig = types.LayerSurfaceConfig;
 pub const WaylandConfig = types.WaylandConfig;
 pub const X11Config = types.X11Config;
 pub const GlobalHook = types.GlobalHook;
@@ -23,15 +35,29 @@ pub const Event = events.Event;
 pub const KeyEvent = events.KeyEvent;
 pub const KeyState = events.KeyState;
 pub const ButtonState = events.ButtonState;
+pub const GesturePhase = events.GesturePhase;
 pub const MouseButton = events.MouseButton;
 pub const Modifiers = events.Modifiers;
+pub const ModifiersChangedEvent = events.ModifiersChangedEvent;
 pub const ResizedEvent = events.ResizedEvent;
+pub const ScaleFactorChangedEvent = events.ScaleFactorChangedEvent;
+pub const WindowMovedEvent = events.WindowMovedEvent;
+pub const WindowStateChangedEvent = events.WindowStateChangedEvent;
+pub const TiledEvent = events.TiledEvent;
 pub const FocusChangedEvent = events.FocusChangedEvent;
 pub const PointerMotionEvent = events.PointerMotionEvent;
 pub const RawPointerDeltaEvent = events.RawPointerDeltaEvent;
 pub const PointerButtonEvent = events.PointerButtonEvent;
 pub const PointerScrollEvent = events.PointerScrollEvent;
 pub const PointerEnterEvent = events.PointerEnterEvent;
+pub const TouchEvent = events.TouchEvent;
+pub const GesturePinchEvent = events.GesturePinchEvent;
+pub const GestureSwipeEvent = events.GestureSwipeEvent;
+pub const TabletProximityEvent = events.TabletProximityEvent;
+pub const TabletMotionEvent = events.TabletMotionEvent;
+pub const TabletButtonEvent = events.TabletButtonEvent;
+pub const DropHoveredEvent = events.DropHoveredEvent;
+pub const DroppedFileEvent = events.DroppedFileEvent;
 pub const ImePreeditEvent = events.ImePreeditEvent;
 pub const ImeCommitEvent = events.ImeCommitEvent;
 
@@ -45,6 +71,8 @@ pub const wayland = struct {
     pub const xdg = protocols.xdg;
     pub const zxdg = protocols.zxdg;
     pub const zwp = protocols.zwp;
+    pub const wp = protocols.wp;
+    pub const zwlr = protocols.zwlr;
 };
 
 pub const x11 = struct {
@@ -62,11 +90,17 @@ test "Layer 3 VTable downcast safety" {
         value: u32 = 42,
         pub const vtable = Display.VTable{
             .createWindow = undefined,
+            .createPopup = undefined,
             .nextEvent = undefined,
             .pollEvent = undefined,
             .fd = undefined,
             .dispatch = undefined,
             .flush = undefined,
+            .preparePoll = undefined,
+            .finishPoll = undefined,
+            .setClipboardEntries = undefined,
+            .getClipboardData = undefined,
+            .getClipboardMimeTypes = undefined,
             .deinit = undefined,
         };
     };
@@ -74,11 +108,17 @@ test "Layer 3 VTable downcast safety" {
         value: u32 = 99,
         pub const vtable = Display.VTable{
             .createWindow = undefined,
+            .createPopup = undefined,
             .nextEvent = undefined,
             .pollEvent = undefined,
             .fd = undefined,
             .dispatch = undefined,
             .flush = undefined,
+            .preparePoll = undefined,
+            .finishPoll = undefined,
+            .setClipboardEntries = undefined,
+            .getClipboardData = undefined,
+            .getClipboardMimeTypes = undefined,
             .deinit = undefined,
         };
     };

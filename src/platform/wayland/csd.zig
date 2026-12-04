@@ -4,10 +4,12 @@ const protocols = @import("protocols.zig");
 
 const LibWayland = abi.LibWayland;
 const wl = protocols.wl;
+const xdg = protocols.xdg;
 
 pub const TITLEBAR_HEIGHT: i32 = 28;
 const CLOSE_BTN_SIZE: i32 = 14;
 const CLOSE_BTN_MARGIN: i32 = 8;
+const EDGE_HIT_PX: f64 = 5.0;
 
 /// Minimal built-in SHM titlebar subsurface for Wayland Client-Side Decorations (CSD).
 /// Leaves the main application wl_surface untouched for Vulkan/wgpu/EGL.
@@ -22,6 +24,8 @@ pub const CsdFallback = struct {
     mapped: ?[]align(std.heap.page_size_min) u8 = null,
     width: u32 = 0,
     active: bool = false,
+    title_buf: [64]u8 = @splat(0),
+    title_len: u8 = 0,
 
     pub fn init(
         lib: *const LibWayland,
@@ -50,6 +54,18 @@ pub const CsdFallback = struct {
         self.subsurface.destroy(self.lib);
         self.surface.destroy(self.lib);
         self.* = undefined;
+    }
+
+    pub fn setTitle(self: *CsdFallback, title: []const u8) void {
+        const n = @min(title.len, self.title_buf.len);
+        @memcpy(self.title_buf[0..n], title[0..n]);
+        self.title_len = @intCast(n);
+        if (self.active and self.buffer != null and self.width > 0) {
+            self.paint();
+            self.surface.attach(self.lib, self.buffer, 0, 0);
+            self.surface.damage(self.lib, 0, 0, @intCast(self.width), TITLEBAR_HEIGHT);
+            self.surface.commit(self.lib);
+        }
     }
 
     pub fn setVisible(self: *CsdFallback, visible: bool, width: u32) void {
@@ -129,6 +145,20 @@ pub const CsdFallback = struct {
         return x >= btn_x0 and x <= btn_x1 and y >= btn_y0 and y <= btn_y1;
     }
 
+    pub fn resizeEdgeHit(self: *const CsdFallback, x: f64, y: f64) ?u32 {
+        if (!self.active or self.width == 0) return null;
+        const w: f64 = @floatFromInt(self.width);
+        const top = y < EDGE_HIT_PX;
+        const left = x < EDGE_HIT_PX;
+        const right = x >= w - EDGE_HIT_PX;
+        if (top and left) return xdg.Toplevel.RESIZE_EDGE_TOP_LEFT;
+        if (top and right) return xdg.Toplevel.RESIZE_EDGE_TOP_RIGHT;
+        if (top) return xdg.Toplevel.RESIZE_EDGE_TOP;
+        if (left) return xdg.Toplevel.RESIZE_EDGE_LEFT;
+        if (right) return xdg.Toplevel.RESIZE_EDGE_RIGHT;
+        return null;
+    }
+
     fn paint(self: *CsdFallback) void {
         const mem = self.mapped orelse return;
         const pixels: [*]u32 = @ptrCast(@alignCast(mem.ptr));
@@ -138,6 +168,7 @@ pub const CsdFallback = struct {
         const bg: u32 = 0xFF282C34;
         const border: u32 = 0xFF3E4451;
         const close_col: u32 = 0xFFE06C75;
+        const text_col: u32 = 0xFFABB2BF;
 
         const btn_x0: usize = if (w > @as(usize, CLOSE_BTN_MARGIN + CLOSE_BTN_SIZE))
             w - @as(usize, CLOSE_BTN_MARGIN + CLOSE_BTN_SIZE)
@@ -161,6 +192,24 @@ pub const CsdFallback = struct {
                 pixels[y * w + x] = col;
             }
         }
+
+        // Draw minimal 5x7 title text
+        const title = self.title_buf[0..self.title_len];
+        var pen_x: usize = 10;
+        const pen_y: usize = 10;
+        for (title) |ch| {
+            if (pen_x + 6 >= btn_x0) break;
+            const glyph = glyph5x7(ch);
+            for (0..7) |row| {
+                const bits = glyph[row];
+                for (0..5) |col_i| {
+                    if ((bits & (@as(u5, 1) << @intCast(4 - col_i))) != 0) {
+                        pixels[(pen_y + row) * w + (pen_x + col_i)] = text_col;
+                    }
+                }
+            }
+            pen_x += 6;
+        }
     }
 
     fn destroyBuffer(self: *CsdFallback) void {
@@ -175,3 +224,51 @@ pub const CsdFallback = struct {
         self.width = 0;
     }
 };
+
+fn glyph5x7(ch_in: u8) [7]u5 {
+    const ch = std.ascii.toUpper(ch_in);
+    return switch (ch) {
+        'A' => .{ 0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001 },
+        'B' => .{ 0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110 },
+        'C' => .{ 0b01110, 0b10001, 0b10000, 0b10000, 0b10000, 0b10001, 0b01110 },
+        'D' => .{ 0b11100, 0b10010, 0b10001, 0b10001, 0b10001, 0b10010, 0b11100 },
+        'E' => .{ 0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111 },
+        'F' => .{ 0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b10000 },
+        'G' => .{ 0b01110, 0b10001, 0b10000, 0b10111, 0b10001, 0b10001, 0b01110 },
+        'H' => .{ 0b10001, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001 },
+        'I' => .{ 0b01110, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110 },
+        'J' => .{ 0b00111, 0b00010, 0b00010, 0b00010, 0b10010, 0b10010, 0b01100 },
+        'K' => .{ 0b10001, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001 },
+        'L' => .{ 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b11111 },
+        'M' => .{ 0b10001, 0b11011, 0b10101, 0b10101, 0b10001, 0b10001, 0b10001 },
+        'N' => .{ 0b10001, 0b11001, 0b10101, 0b10011, 0b10001, 0b10001, 0b10001 },
+        'O' => .{ 0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110 },
+        'P' => .{ 0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000 },
+        'Q' => .{ 0b01110, 0b10001, 0b10001, 0b10001, 0b10101, 0b10010, 0b01101 },
+        'R' => .{ 0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001 },
+        'S' => .{ 0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110 },
+        'T' => .{ 0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100 },
+        'U' => .{ 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110 },
+        'V' => .{ 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100 },
+        'W' => .{ 0b10001, 0b10001, 0b10001, 0b10101, 0b10101, 0b11011, 0b10001 },
+        'X' => .{ 0b10001, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001, 0b10001 },
+        'Y' => .{ 0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100 },
+        'Z' => .{ 0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111 },
+        '0' => .{ 0b01110, 0b10011, 0b10101, 0b10101, 0b11001, 0b10001, 0b01110 },
+        '1' => .{ 0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110 },
+        '2' => .{ 0b01110, 0b10001, 0b00001, 0b00110, 0b01000, 0b10000, 0b11111 },
+        '3' => .{ 0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110 },
+        '4' => .{ 0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010 },
+        '5' => .{ 0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110 },
+        '6' => .{ 0b01110, 0b10000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110 },
+        '7' => .{ 0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000 },
+        '8' => .{ 0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110 },
+        '9' => .{ 0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00001, 0b01110 },
+        '_' => .{ 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b11111 },
+        '-' => .{ 0b00000, 0b00000, 0b00000, 0b11111, 0b00000, 0b00000, 0b00000 },
+        '.' => .{ 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b01100, 0b01100 },
+        ':' => .{ 0b00000, 0b01100, 0b01100, 0b00000, 0b01100, 0b01100, 0b00000 },
+        ' ' => .{ 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b00000 },
+        else => .{ 0b11111, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b11111 },
+    };
+}
