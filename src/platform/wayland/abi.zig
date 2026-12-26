@@ -104,3 +104,30 @@ test "Wayland C-ABI struct sizes" {
     try std.testing.expectEqual(@sizeOf(usize) * 3, @sizeOf(wl_message));
     try std.testing.expectEqual(@sizeOf(usize), @sizeOf(wl_argument));
 }
+
+test "every message with an object argument has a table of types" {
+    // libwayland reads it without checking, at the latest with WAYLAND_DEBUG=1.
+    @setEvalBranchQuota(100_000);
+    const protocols = @import("protocols.zig");
+    inline for (comptime std.meta.declarations(protocols)) |namespace| {
+        if (comptime std.mem.eql(u8, namespace, "abi")) continue;
+        const ns = @field(protocols, namespace);
+        inline for (comptime std.meta.declarations(ns)) |name| {
+            const interface: *const wl_interface = &@field(ns, name).interface;
+            const lists = [_]struct { ?[*]const wl_message, c_int }{
+                .{ interface.methods, interface.method_count },
+                .{ interface.events, interface.event_count },
+            };
+            for (lists) |list| {
+                const messages = (list[0] orelse continue)[0..@intCast(list[1])];
+                for (messages) |m| {
+                    if (std.mem.findAny(u8, std.mem.span(m.signature), "no") == null) continue;
+                    if (m.types == null) {
+                        std.debug.print("{s}.{s} has no types\n", .{ interface.name, m.name });
+                        return error.MissingTypes;
+                    }
+                }
+            }
+        }
+    }
+}

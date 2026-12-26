@@ -57,8 +57,9 @@ pub const wl = struct {
             .{ .name = "sync", .signature = "n", .types = &method_types_0 },
             .{ .name = "get_registry", .signature = "n", .types = &method_types_1 },
         };
+        const event_types_0 = [_]?*const abi.wl_interface{ null, null, null };
         const event_msgs = [_]abi.wl_message{
-            .{ .name = "error", .signature = "ous", .types = null },
+            .{ .name = "error", .signature = "ous", .types = &event_types_0 },
             .{ .name = "delete_id", .signature = "u", .types = null },
         };
         pub const interface: wl_interface = .{
@@ -86,8 +87,9 @@ pub const wl = struct {
             global: *const fn (data: ?*anyopaque, obj: *Registry, name: u32, interface: [*:0]const u8, version: u32) callconv(.c) void,
             global_remove: *const fn (data: ?*anyopaque, obj: *Registry, name: u32) callconv(.c) void,
         };
+        const method_types_0 = [_]?*const abi.wl_interface{ null, null, null, null };
         const method_msgs = [_]abi.wl_message{
-            .{ .name = "bind", .signature = "usun", .types = null },
+            .{ .name = "bind", .signature = "usun", .types = &method_types_0 },
         };
         const event_msgs = [_]abi.wl_message{
             .{ .name = "global", .signature = "usu", .types = null },

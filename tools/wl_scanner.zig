@@ -365,9 +365,11 @@ fn argSig(arena: std.mem.Allocator, msg: Message) ![]const u8 {
     return buf.toOwnedSlice(arena);
 }
 
+/// libwayland looks up the type of every object argument, also of those without
+/// an interface in the XML (`wl_registry.bind`), where the entry is null.
 fn needsTypesArray(msg: Message) bool {
     for (msg.args) |arg| {
-        if (arg.iface != null) return true;
+        if (std.mem.eql(u8, arg.kind, "object") or std.mem.eql(u8, arg.kind, "new_id")) return true;
     }
     return false;
 }
