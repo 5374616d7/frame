@@ -32,6 +32,8 @@ pub const WaylandWindow = struct {
     tearing_control: ?*wp.TearingControlV1 = null,
     idle_inhibitor: ?*zwp.IdleInhibitorV1 = null,
     shortcuts_inhibitor: ?*zwp.KeyboardShortcutsInhibitorV1 = null,
+    /// Kept to grab again when a pointer comes back.
+    cursor_grab: types.CursorGrabMode = .none,
     locked_pointer: ?*zwp.LockedPointerV1 = null,
     confined_pointer: ?*zwp.ConfinedPointerV1 = null,
 
@@ -475,6 +477,11 @@ pub const WaylandWindow = struct {
 
     fn vtSetCursorGrab(ptr: *anyopaque, mode: types.CursorGrabMode) void {
         const self: *WaylandWindow = @ptrCast(@alignCast(ptr));
+        self.cursor_grab = mode;
+        self.applyCursorGrab();
+    }
+
+    pub fn destroyCursorGrab(self: *WaylandWindow) void {
         const lib = &self.display.lib;
         if (self.locked_pointer) |lp| {
             lp.destroy(lib);
@@ -484,9 +491,14 @@ pub const WaylandWindow = struct {
             cp.destroy(lib);
             self.confined_pointer = null;
         }
+    }
+
+    pub fn applyCursorGrab(self: *WaylandWindow) void {
+        const lib = &self.display.lib;
+        self.destroyCursorGrab();
         const pc = self.display.pointer_constraints orelse return;
         const p = self.display.pointer orelse return;
-        switch (mode) {
+        switch (self.cursor_grab) {
             .none => {},
             .locked => {
                 self.locked_pointer = pc.lockPointer(

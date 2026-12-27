@@ -677,10 +677,16 @@ pub const WaylandDisplay = struct {
         const self: *WaylandDisplay = @ptrCast(@alignCast(data));
         const lib = &self.lib;
 
+        // A device that comes back needs a new object: the old one gets no more events.
+        if ((caps & wl.Seat.CAPABILITY_POINTER) == 0) self.releasePointer();
+        if ((caps & wl.Seat.CAPABILITY_KEYBOARD) == 0) self.releaseKeyboard();
+        if ((caps & wl.Seat.CAPABILITY_TOUCH) == 0) self.releaseTouch();
+
         if ((caps & wl.Seat.CAPABILITY_POINTER) != 0 and self.pointer == null) {
             if (seat.getPointer(lib)) |p| {
                 self.pointer = p;
                 p.addListener(lib, &pointer_listener, self);
+                for (self.windows.items) |win| win.applyCursorGrab();
             }
         }
         if ((caps & wl.Seat.CAPABILITY_KEYBOARD) != 0 and self.keyboard == null) {
@@ -696,6 +702,51 @@ pub const WaylandDisplay = struct {
             }
         }
         self.bindSeatDevices();
+    }
+
+    /// With everything that was made for it.
+    fn releasePointer(self: *WaylandDisplay) void {
+        const lib = &self.lib;
+        const p = self.pointer orelse return;
+        for (self.windows.items) |win| win.destroyCursorGrab();
+        if (self.cursor_shape_device) |csd| csd.destroy(lib);
+        if (self.relative_pointer) |rp| rp.destroy(lib);
+        if (self.swipe_gesture) |sg| sg.destroy(lib);
+        if (self.pinch_gesture) |pg| pg.destroy(lib);
+        self.cursor_shape_device = null;
+        self.relative_pointer = null;
+        self.swipe_gesture = null;
+        self.pinch_gesture = null;
+        self.gesture_focus_window = null;
+        p.release(lib);
+        self.pointer = null;
+
+        self.pointer_focus_csd = null;
+        if (self.pointer_focus_window) |win| {
+            self.events.push(.{ .pointer_leave = win.window_id });
+            self.pointer_focus_window = null;
+        }
+    }
+
+    fn releaseKeyboard(self: *WaylandDisplay) void {
+        const k = self.keyboard orelse return;
+        k.release(&self.lib);
+        self.keyboard = null;
+        self.repeat_key = null;
+        if (self.keyboard_focus_window) |win| {
+            self.events.push(.{ .focus_changed = .{ .window_id = win.window_id, .focused = false } });
+            self.keyboard_focus_window = null;
+        }
+    }
+
+    fn releaseTouch(self: *WaylandDisplay) void {
+        const t = self.touch orelse return;
+        t.release(&self.lib);
+        self.touch = null;
+        if (self.touch_focus_window) |win| {
+            self.events.push(.{ .touch_cancel = win.window_id });
+            self.touch_focus_window = null;
+        }
     }
 
     fn onSeatName(_: ?*anyopaque, _: *wl.Seat, _: [*:0]const u8) callconv(.c) void {}
