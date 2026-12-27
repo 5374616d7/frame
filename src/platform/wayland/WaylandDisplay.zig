@@ -1460,7 +1460,9 @@ pub const WaylandDisplay = struct {
         const self: *WaylandDisplay = @ptrCast(@alignCast(data));
         if (self.clipboard_offer) |old| old.destroy(&self.lib);
         self.clipboard_offer = id;
-        self.clearMimeList(&self.clipboard_offer_mimes);
+        // The whole list is replaced, so its memory has to go too.
+        self.freeMimeList(&self.clipboard_offer_mimes);
+        self.clipboard_offer_mimes = .empty;
         if (id != null) {
             self.clipboard_offer_mimes = self.pending_offer_mimes;
             self.pending_offer_mimes = .empty;
@@ -1601,7 +1603,9 @@ pub const WaylandDisplay = struct {
         const self: *WaylandDisplay = @ptrCast(@alignCast(data));
         if (self.primary_offer) |old| old.destroy(&self.lib);
         self.primary_offer = id;
-        self.clearMimeList(&self.primary_offer_mimes);
+        // The whole list is replaced, so its memory has to go too.
+        self.freeMimeList(&self.primary_offer_mimes);
+        self.primary_offer_mimes = .empty;
         if (id != null) {
             self.primary_offer_mimes = self.pending_primary_mimes;
             self.pending_primary_mimes = .empty;
