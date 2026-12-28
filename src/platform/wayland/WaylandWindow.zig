@@ -74,6 +74,7 @@ pub const WaylandWindow = struct {
         .setCursorGrab = vtSetCursorGrab,
         .setIdleInhibited = vtSetIdleInhibited,
         .setShortcutsInhibited = vtSetShortcutsInhibited,
+        .setAllowTearing = vtSetAllowTearing,
         .setWindowGeometry = vtSetWindowGeometry,
         .setImeCursorArea = vtSetImeCursorArea,
         .setFullscreen = vtSetFullscreen,
@@ -175,14 +176,7 @@ pub const WaylandWindow = struct {
                 }
             }
         }
-        if (config.allow_tearing) {
-            if (display.tearing_control_manager) |tcm| {
-                if (tcm.getTearingControl(lib, surface)) |tc| {
-                    self.tearing_control = tc;
-                    tc.setPresentationHint(lib, wp.TearingControlV1.PRESENTATION_HINT_ASYNC);
-                }
-            }
-        }
+        if (config.allow_tearing) vtSetAllowTearing(self, true);
         if (config.inhibit_idle) vtSetIdleInhibited(self, true);
         if (config.inhibit_shortcuts) vtSetShortcutsInhibited(self, true);
         if (config.fullscreen) xdg_toplevel.setFullscreen(lib, null);
@@ -555,6 +549,27 @@ pub const WaylandWindow = struct {
                 self.shortcuts_inhibitor = null;
             }
         }
+    }
+
+    fn vtSetAllowTearing(ptr: *anyopaque, allow: bool) void {
+        const self: *WaylandWindow = @ptrCast(@alignCast(ptr));
+        const lib = &self.display.lib;
+        if (allow) {
+            if (self.tearing_control == null) {
+                if (self.display.tearing_control_manager) |tcm| {
+                    self.tearing_control = tcm.getTearingControl(lib, self.surface);
+                }
+            }
+            if (self.tearing_control) |tc| {
+                tc.setPresentationHint(lib, wp.TearingControlV1.PRESENTATION_HINT_ASYNC);
+            }
+        } else {
+            if (self.tearing_control) |tc| {
+                tc.destroy(lib);
+                self.tearing_control = null;
+            }
+        }
+        _ = lib.display_flush(@ptrCast(self.display.display));
     }
 
     fn vtSetWindowGeometry(ptr: *anyopaque, rect: ?types.Rect) void {

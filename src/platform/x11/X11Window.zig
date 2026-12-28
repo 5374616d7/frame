@@ -76,6 +76,7 @@ pub const X11Window = struct {
         .setCursorGrab = vtSetCursorGrab,
         .setIdleInhibited = vtSetIdleInhibited,
         .setShortcutsInhibited = vtSetShortcutsInhibited,
+        .setAllowTearing = vtSetAllowTearing,
         .setWindowGeometry = vtSetWindowGeometry,
         .setImeCursorArea = vtSetImeCursorArea,
         .setFullscreen = vtSetFullscreen,
@@ -597,6 +598,7 @@ pub const X11Window = struct {
 
     fn vtSetIdleInhibited(_: *anyopaque, _: bool) void {}
     fn vtSetShortcutsInhibited(_: *anyopaque, _: bool) void {}
+    fn vtSetAllowTearing(_: *anyopaque, _: bool) void {}
     fn vtSetWindowGeometry(_: *anyopaque, _: ?types.Rect) void {}
 
     fn vtSetImeCursorArea(ptr: *anyopaque, rect: types.Rect) void {

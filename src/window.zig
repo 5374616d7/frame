@@ -23,6 +23,7 @@ pub const Window = struct {
         setCursorGrab: *const fn (ptr: *anyopaque, mode: types.CursorGrabMode) void,
         setIdleInhibited: *const fn (ptr: *anyopaque, inhibited: bool) void,
         setShortcutsInhibited: *const fn (ptr: *anyopaque, inhibited: bool) void,
+        setAllowTearing: *const fn (ptr: *anyopaque, allow: bool) void,
         setWindowGeometry: *const fn (ptr: *anyopaque, rect: ?types.Rect) void,
         setImeCursorArea: *const fn (ptr: *anyopaque, rect: types.Rect) void,
         setFullscreen: *const fn (ptr: *anyopaque, fullscreen: bool) void,
@@ -113,6 +114,12 @@ pub const Window = struct {
     /// Enables or disables compositor keyboard-shortcut inhibition for this window.
     pub fn setShortcutsInhibited(self: Window, inhibited: bool) void {
         self.vtable.setShortcutsInhibited(self.ptr, inhibited);
+    }
+
+    /// Hints whether tearing / vsync-off presentation is allowed for this window.
+    /// Avoid enabling this when presentation is managed by a graphics API (e.g. Vulkan or EGL).
+    pub fn setAllowTearing(self: Window, allow: bool) void {
+        self.vtable.setAllowTearing(self.ptr, allow);
     }
 
     /// Sets the visible outer window geometry (`xdg_surface.set_window_geometry` on Wayland)
