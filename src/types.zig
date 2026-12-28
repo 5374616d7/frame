@@ -4,12 +4,14 @@ pub const Window = @import("window.zig").Window;
 
 /// Windowing backend selection.
 pub const Backend = enum {
-    /// Try Wayland first, falling back to X11 if unavailable.
+    /// Auto-select native backend (Win32 on Windows; Wayland then X11 on Linux).
     auto,
     /// Require the Wayland backend.
     wayland,
     /// Require the X11 (XCB) backend.
     x11,
+    /// Require the Win32 backend.
+    win32,
 };
 
 /// Decoration negotiation mode.
@@ -114,6 +116,12 @@ pub const RawWindowHandle = union(enum) {
         /// `xcb_visualid_t` visual ID.
         visual_id: u32,
     },
+    win32: struct {
+        /// `HWND` window handle.
+        hwnd: *anyopaque,
+        /// `HINSTANCE` module handle.
+        hinstance: *anyopaque,
+    },
 };
 
 /// Callback invoked for each Wayland registry global advertisement.
@@ -138,6 +146,16 @@ pub const X11RawEventHook = *const fn (
     event: *const anyopaque,
 ) bool;
 
+/// Raw Win32 WndProc message filter. Return a non-null `LRESULT` (`isize`)
+/// to consume the message and skip default handling.
+pub const Win32RawEventHook = *const fn (
+    ctx: *anyopaque,
+    hwnd: *anyopaque,
+    msg: u32,
+    wparam: usize,
+    lparam: isize,
+) ?isize;
+
 /// Wayland-specific display initialization options.
 pub const WaylandConfig = struct {
     on_global: ?GlobalHook = null,
@@ -151,6 +169,12 @@ pub const X11Config = struct {
     on_raw_event_ctx: ?*anyopaque = null,
 };
 
+/// Win32-specific display initialization options.
+pub const Win32Config = struct {
+    on_raw_event: ?Win32RawEventHook = null,
+    on_raw_event_ctx: ?*anyopaque = null,
+};
+
 /// Configuration passed to `Display.init`.
 pub const DisplayConfig = struct {
     backend: Backend = .auto,
@@ -158,6 +182,7 @@ pub const DisplayConfig = struct {
     io: ?std.Io = null,
     wayland: WaylandConfig = .{},
     x11: X11Config = .{},
+    win32: Win32Config = .{},
 };
 
 /// Configuration passed to `Display.createWindow`.

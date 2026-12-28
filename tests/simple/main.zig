@@ -1,4 +1,5 @@
 const std = @import("std");
+const builtin = @import("builtin");
 const frame = @import("frame");
 const Display = frame.Display;
 
@@ -23,6 +24,7 @@ pub fn main(init: std.process.Init) !void {
     for (args[1..]) |arg| {
         if (std.mem.eql(u8, arg, "--wayland")) backend = .wayland;
         if (std.mem.eql(u8, arg, "--x11")) backend = .x11;
+        if (std.mem.eql(u8, arg, "--win32")) backend = .win32;
         if (std.mem.eql(u8, arg, "--csd")) decorations = .force_client;
         if (std.mem.eql(u8, arg, "--smoke")) smoke = true;
     }
@@ -50,12 +52,19 @@ pub fn main(init: std.process.Init) !void {
     switch (handle) {
         .wayland => |wh| std.debug.print("Backend: Wayland (surface={*}, globals_seen={d})\n", .{ wh.surface, globals.count }),
         .x11 => |xh| std.debug.print("Backend: X11 (window=0x{x}, visual=0x{x})\n", .{ xh.window, xh.visual_id }),
+        .win32 => |wh| std.debug.print("Backend: Win32 (hwnd={*}, hinstance={*})\n", .{ wh.hwnd, wh.hinstance }),
     }
 
-    if (display.as(frame.wayland.WaylandDisplay)) |wl_disp| {
-        std.debug.print("Layer 3 downcast: WaylandDisplay fd={d}, wl_display={*}\n", .{ display.fd(), wl_disp.display });
-    } else if (display.as(frame.x11.X11Display)) |x11_disp| {
-        std.debug.print("Layer 3 downcast: X11Display fd={d}, root=0x{x}\n", .{ display.fd(), x11_disp.root });
+    if (comptime builtin.os.tag == .windows) {
+        if (display.as(frame.win32.Win32Display)) |w32_disp| {
+            std.debug.print("Layer 3 downcast: Win32Display fd={*}, class_atom={d}\n", .{ display.fd(), w32_disp.class_atom });
+        }
+    } else {
+        if (display.as(frame.wayland.WaylandDisplay)) |wl_disp| {
+            std.debug.print("Layer 3 downcast: WaylandDisplay fd={d}, wl_display={*}\n", .{ display.fd(), wl_disp.display });
+        } else if (display.as(frame.x11.X11Display)) |x11_disp| {
+            std.debug.print("Layer 3 downcast: X11Display fd={d}, root=0x{x}\n", .{ display.fd(), x11_disp.root });
+        }
     }
 
     if (smoke) {
@@ -67,15 +76,17 @@ pub fn main(init: std.process.Init) !void {
         });
         defer popup.deinit();
 
-        if (display.as(frame.wayland.WaylandDisplay)) |wl_disp| {
-            if (wl_disp.layer_shell != null) {
-                var layer = try wl_disp.createLayerSurface(.{
-                    .layer = .overlay,
-                    .anchor = .{ .top = true, .left = true },
-                    .size = .{ .width = 300, .height = 40 },
-                });
-                defer layer.deinit();
-                std.debug.print("LayerSurface smoke OK\n", .{});
+        if (comptime builtin.os.tag != .windows) {
+            if (display.as(frame.wayland.WaylandDisplay)) |wl_disp| {
+                if (wl_disp.layer_shell != null) {
+                    var layer = try wl_disp.createLayerSurface(.{
+                        .layer = .overlay,
+                        .anchor = .{ .top = true, .left = true },
+                        .size = .{ .width = 300, .height = 40 },
+                    });
+                    defer layer.deinit();
+                    std.debug.print("LayerSurface smoke OK\n", .{});
+                }
             }
         }
 

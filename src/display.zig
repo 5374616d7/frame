@@ -1,15 +1,18 @@
 const std = @import("std");
+const builtin = @import("builtin");
 const types = @import("types.zig");
 const events = @import("events.zig");
 const Window = @import("window.zig").Window;
 
-const WaylandDisplay = @import("platform/wayland/WaylandDisplay.zig").WaylandDisplay;
-const X11Display = @import("platform/x11/X11Display.zig").X11Display;
+const is_windows = builtin.os.tag == .windows;
+const WaylandDisplay = if (!is_windows) @import("platform/wayland/WaylandDisplay.zig").WaylandDisplay else void;
+const X11Display = if (!is_windows) @import("platform/x11/X11Display.zig").X11Display else void;
+const Win32Display = if (is_windows) @import("platform/win32/Win32Display.zig").Win32Display else void;
 
 /// Value-type display connection handle backed by a minimal backend VTable.
 ///
 /// Use Layer 1 (`init`, `createWindow`, `nextEvent`), Layer 2 (`fd`, `dispatch`,
-/// `flush`, `pollEvent`), or Layer 3 (`as(WaylandDisplay)` / `as(X11Display)`).
+/// `flush`, `pollEvent`), or Layer 3 (`as(WaylandDisplay)` / `as(X11Display)` / `as(Win32Display)`).
 pub const Display = struct {
     ptr: *anyopaque,
     vtable: *const VTable,
@@ -33,18 +36,26 @@ pub const Display = struct {
 
     /// Connects to the display server specified by `config.backend`.
     pub fn init(allocator: std.mem.Allocator, config: types.DisplayConfig) !Display {
-        const io = config.io orelse std.Io.Threaded.global_single_threaded.io();
-        return switch (config.backend) {
-            .wayland => (try WaylandDisplay.init(allocator, io, config.wayland)).asDisplay(),
-            .x11 => (try X11Display.init(allocator, config.x11)).asDisplay(),
-            .auto => {
-                if (WaylandDisplay.init(allocator, io, config.wayland)) |wl_disp| {
-                    return wl_disp.asDisplay();
-                } else |_| {
-                    return (try X11Display.init(allocator, config.x11)).asDisplay();
-                }
-            },
-        };
+        if (comptime is_windows) {
+            return switch (config.backend) {
+                .auto, .win32 => (try Win32Display.init(allocator, config.win32)).asDisplay(),
+                .wayland, .x11 => error.UnsupportedBackend,
+            };
+        } else {
+            const io = config.io orelse std.Io.Threaded.global_single_threaded.io();
+            return switch (config.backend) {
+                .wayland => (try WaylandDisplay.init(allocator, io, config.wayland)).asDisplay(),
+                .x11 => (try X11Display.init(allocator, config.x11)).asDisplay(),
+                .win32 => error.UnsupportedBackend,
+                .auto => {
+                    if (WaylandDisplay.init(allocator, io, config.wayland)) |wl_disp| {
+                        return wl_disp.asDisplay();
+                    } else |_| {
+                        return (try X11Display.init(allocator, config.x11)).asDisplay();
+                    }
+                },
+            };
+        }
     }
 
     /// Closes the display connection and destroys any remaining windows.

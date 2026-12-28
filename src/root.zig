@@ -1,4 +1,5 @@
 const std = @import("std");
+const builtin = @import("builtin");
 
 // Layer 1 & 2 Public API
 pub const types = @import("types.zig");
@@ -27,9 +28,11 @@ pub const LayerKeyboardInteractivity = types.LayerKeyboardInteractivity;
 pub const LayerSurfaceConfig = types.LayerSurfaceConfig;
 pub const WaylandConfig = types.WaylandConfig;
 pub const X11Config = types.X11Config;
+pub const Win32Config = types.Win32Config;
 pub const GlobalHook = types.GlobalHook;
 pub const GlobalRemoveHook = types.GlobalRemoveHook;
 pub const X11RawEventHook = types.X11RawEventHook;
+pub const Win32RawEventHook = types.Win32RawEventHook;
 
 pub const Event = events.Event;
 pub const Key = events.Key;
@@ -63,7 +66,7 @@ pub const ImePreeditEvent = events.ImePreeditEvent;
 pub const ImeCommitEvent = events.ImeCommitEvent;
 
 // Layer 3 Protocol Escape Hatches
-pub const wayland = struct {
+pub const wayland = if (builtin.os.tag != .windows) struct {
     pub const WaylandDisplay = @import("platform/wayland/WaylandDisplay.zig").WaylandDisplay;
     pub const WaylandWindow = @import("platform/wayland/WaylandWindow.zig").WaylandWindow;
     pub const abi = @import("platform/wayland/abi.zig");
@@ -74,13 +77,20 @@ pub const wayland = struct {
     pub const zwp = protocols.zwp;
     pub const wp = protocols.wp;
     pub const zwlr = protocols.zwlr;
-};
+} else struct {};
 
-pub const x11 = struct {
+pub const x11 = if (builtin.os.tag != .windows) struct {
     pub const X11Display = @import("platform/x11/X11Display.zig").X11Display;
     pub const X11Window = @import("platform/x11/X11Window.zig").X11Window;
     pub const xcb = @import("platform/x11/abi.zig");
-};
+} else struct {};
+
+pub const win32 = if (builtin.os.tag == .windows) struct {
+    pub const Win32Display = @import("platform/win32/Win32Display.zig").Win32Display;
+    pub const Win32Window = @import("platform/win32/Win32Window.zig").Win32Window;
+    pub const abi = @import("platform/win32/abi.zig");
+    pub const keys = @import("platform/win32/keys.zig");
+} else struct {};
 
 test {
     std.testing.refAllDecls(@This());
@@ -130,6 +140,10 @@ test "Layer 3 VTable downcast safety" {
     try std.testing.expect(disp.as(DummyA) != null);
     try std.testing.expectEqual(@as(u32, 42), disp.as(DummyA).?.value);
     try std.testing.expect(disp.as(DummyB) == null);
-    try std.testing.expect(disp.as(wayland.WaylandDisplay) == null);
-    try std.testing.expect(disp.as(x11.X11Display) == null);
+    if (comptime builtin.os.tag == .windows) {
+        try std.testing.expect(disp.as(win32.Win32Display) == null);
+    } else {
+        try std.testing.expect(disp.as(wayland.WaylandDisplay) == null);
+        try std.testing.expect(disp.as(x11.X11Display) == null);
+    }
 }

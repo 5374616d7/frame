@@ -1,4 +1,5 @@
 const std = @import("std");
+const builtin = @import("builtin");
 const frame = @import("frame");
 
 fn edge(ax: f32, ay: f32, bx: f32, by: f32, px: f32, py: f32) f32 {
@@ -46,7 +47,7 @@ fn drawTriangle(pixels: [*]u32, width: u32, height: u32) void {
     }
 }
 
-const WaylandPainter = struct {
+const WaylandPainter = if (builtin.os.tag != .windows) struct {
     lib: *const frame.wayland.abi.LibWayland,
     shm: *frame.wayland.wl.Shm,
     surface: *frame.wayland.wl.Surface,
@@ -116,9 +117,12 @@ const WaylandPainter = struct {
         self.width = 0;
         self.height = 0;
     }
+} else struct {
+    fn draw(_: *@This(), _: u32, _: u32) void {}
+    fn deinit(_: *@This()) void {}
 };
 
-const X11Painter = struct {
+const X11Painter = if (builtin.os.tag != .windows) struct {
     allocator: std.mem.Allocator,
     lib: *const frame.x11.xcb.LibXcb,
     conn: *frame.x11.xcb.connection_t,
@@ -174,17 +178,133 @@ const X11Painter = struct {
         );
         _ = self.lib.flush(self.conn);
     }
+} else struct {
+    fn draw(_: *@This(), _: u32, _: u32) void {}
+    fn deinit(_: *@This()) void {}
+};
+
+const Win32Painter = if (builtin.os.tag == .windows) struct {
+    allocator: std.mem.Allocator,
+    hwnd: frame.win32.abi.HWND,
+    pixels: []u32 = &.{},
+    in_size_move: bool = false,
+
+    fn init(allocator: std.mem.Allocator, win: *frame.win32.Win32Window) @This() {
+        return .{
+            .allocator = allocator,
+            .hwnd = win.hwnd,
+        };
+    }
+
+    fn deinit(self: *@This()) void {
+        if (self.pixels.len > 0) self.allocator.free(self.pixels);
+    }
+
+    fn drawToHdc(self: *@This(), hdc: frame.win32.abi.HDC, width: u32, height: u32) void {
+        if (width == 0 or height == 0) return;
+        const count: usize = @as(usize, width) * @as(usize, height);
+        if (self.pixels.len != count) {
+            if (self.pixels.len > 0) self.allocator.free(self.pixels);
+            self.pixels = self.allocator.alloc(u32, count) catch return;
+        }
+        drawTriangle(self.pixels.ptr, width, height);
+
+        const abi = frame.win32.abi;
+        var bmi = abi.BITMAPINFO{
+            .bmiHeader = .{
+                .biSize = @sizeOf(abi.BITMAPINFOHEADER),
+                .biWidth = @intCast(width),
+                .biHeight = -@as(i32, @intCast(height)),
+                .biPlanes = 1,
+                .biBitCount = 32,
+                .biCompression = abi.BI_RGB,
+            },
+        };
+        _ = abi.StretchDIBits(
+            hdc,
+            0,
+            0,
+            @intCast(width),
+            @intCast(height),
+            0,
+            0,
+            @intCast(width),
+            @intCast(height),
+            self.pixels.ptr,
+            &bmi,
+            abi.DIB_RGB_COLORS,
+            abi.SRCCOPY,
+        );
+    }
+
+    fn draw(self: *@This(), width: u32, height: u32) void {
+        const abi = frame.win32.abi;
+        var pw = width;
+        var ph = height;
+        var rc: abi.RECT = .{};
+        if (abi.GetClientRect(self.hwnd, &rc) != 0) {
+            const cw = rc.right - rc.left;
+            const ch = rc.bottom - rc.top;
+            if (cw > 0 and ch > 0) {
+                pw = @intCast(cw);
+                ph = @intCast(ch);
+            }
+        }
+        if (pw == 0 or ph == 0) return;
+
+        const hdc = abi.GetDC(self.hwnd) orelse return;
+        defer _ = abi.ReleaseDC(self.hwnd, hdc);
+        self.drawToHdc(hdc, pw, ph);
+    }
+
+    fn rawEventHook(ctx: *anyopaque, hwnd: *anyopaque, msg: u32, _: usize, _: isize) ?isize {
+        const self: *@This() = @ptrCast(@alignCast(ctx));
+        if (hwnd != self.hwnd) return null;
+        const abi = frame.win32.abi;
+        switch (msg) {
+            abi.WM_ENTERSIZEMOVE => {
+                self.in_size_move = true;
+                return null;
+            },
+            abi.WM_EXITSIZEMOVE => {
+                self.in_size_move = false;
+                return null;
+            },
+            abi.WM_ERASEBKGND => return 1,
+            abi.WM_PAINT => {
+                if (!self.in_size_move) return null;
+                var ps: abi.PAINTSTRUCT = .{};
+                const hdc = abi.BeginPaint(self.hwnd, &ps) orelse return null;
+                defer _ = abi.EndPaint(self.hwnd, &ps);
+                var rc: abi.RECT = .{};
+                if (abi.GetClientRect(self.hwnd, &rc) != 0) {
+                    const cw = rc.right - rc.left;
+                    const ch = rc.bottom - rc.top;
+                    if (cw > 0 and ch > 0) {
+                        self.drawToHdc(hdc, @intCast(cw), @intCast(ch));
+                    }
+                }
+                return 0;
+            },
+            else => return null,
+        }
+    }
+} else struct {
+    fn draw(_: *@This(), _: u32, _: u32) void {}
+    fn deinit(_: *@This()) void {}
 };
 
 const Painter = union(enum) {
     wayland: WaylandPainter,
     x11: X11Painter,
+    win32: Win32Painter,
     none,
 
     fn draw(self: *Painter, width: u32, height: u32) void {
         switch (self.*) {
             .wayland => |*w| w.draw(width, height),
             .x11 => |*x| x.draw(width, height),
+            .win32 => |*w| w.draw(width, height),
             .none => {},
         }
     }
@@ -193,6 +313,7 @@ const Painter = union(enum) {
         switch (self.*) {
             .wayland => |*w| w.deinit(),
             .x11 => |*x| x.deinit(),
+            .win32 => |*w| w.deinit(),
             .none => {},
         }
     }
@@ -209,6 +330,7 @@ pub fn main(init: std.process.Init) !void {
     for (args[1..]) |arg| {
         if (std.mem.eql(u8, arg, "--wayland")) backend = .wayland;
         if (std.mem.eql(u8, arg, "--x11")) backend = .x11;
+        if (std.mem.eql(u8, arg, "--win32")) backend = .win32;
         if (std.mem.eql(u8, arg, "--csd")) decorations = .force_client;
         if (std.mem.eql(u8, arg, "--smoke")) smoke = true;
     }
@@ -228,23 +350,37 @@ pub fn main(init: std.process.Init) !void {
     var painter: Painter = .none;
     defer painter.deinit();
 
-    if (display.as(frame.wayland.WaylandDisplay)) |wl_disp| {
-        if (win.as(frame.wayland.WaylandWindow)) |wl_win| {
-            if (wl_disp.shm) |shm| {
-                painter = .{ .wayland = .{
-                    .lib = &wl_disp.lib,
-                    .shm = shm,
-                    .surface = wl_win.surface,
-                } };
+    if (comptime builtin.os.tag == .windows) {
+        if (win.as(frame.win32.Win32Window)) |w32_win| {
+            painter = .{ .win32 = Win32Painter.init(alloc, w32_win) };
+            if (display.as(frame.win32.Win32Display)) |w32_disp| {
+                w32_disp.setRawEventHook(&painter.win32, Win32Painter.rawEventHook);
             }
         }
-    } else if (display.as(frame.x11.X11Display)) |x11_disp| {
-        if (win.as(frame.x11.X11Window)) |x11_win| {
-            painter = .{ .x11 = X11Painter.init(alloc, x11_disp, x11_win) };
+    } else {
+        if (display.as(frame.wayland.WaylandDisplay)) |wl_disp| {
+            if (win.as(frame.wayland.WaylandWindow)) |wl_win| {
+                if (wl_disp.shm) |shm| {
+                    painter = .{ .wayland = .{
+                        .lib = &wl_disp.lib,
+                        .shm = shm,
+                        .surface = wl_win.surface,
+                    } };
+                }
+            }
+        } else if (display.as(frame.x11.X11Display)) |x11_disp| {
+            if (win.as(frame.x11.X11Window)) |x11_win| {
+                painter = .{ .x11 = X11Painter.init(alloc, x11_disp, x11_win) };
+            }
         }
     }
 
     var cur_size = win.size();
+    defer if (comptime builtin.os.tag == .windows) {
+        if (display.as(frame.win32.Win32Display)) |w32_disp| {
+            w32_disp.setRawEventHook(null, null);
+        }
+    };
 
     if (smoke) {
         win.setCursorIcon(.pointer);
@@ -273,6 +409,9 @@ pub fn main(init: std.process.Init) !void {
             .close_requested => break,
             .resized => |sz| {
                 cur_size = .{ .width = sz.width, .height = sz.height };
+                painter.draw(cur_size.width, cur_size.height);
+            },
+            .scale_factor_changed => {
                 painter.draw(cur_size.width, cur_size.height);
             },
             .redraw_requested => {
